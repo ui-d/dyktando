@@ -15,10 +15,10 @@ public struct ModifierKey: Equatable, Hashable, Codable, Sendable, Identifiable 
     public static let rightCommand = ModifierKey(keyCode: 54, name: "Right Command", flagMask: 0x10)
     public static let rightControl = ModifierKey(keyCode: 62, name: "Right Control", flagMask: 0x2000)
     public static let rightShift = ModifierKey(keyCode: 60, name: "Right Shift", flagMask: 0x04)
-    public static let function = ModifierKey(keyCode: 63, name: "Fn", flagMask: 0x80_0000)
+    public static let function = ModifierKey(keyCode: 63, name: "Fn (Globe)", flagMask: 0x80_0000)
 
-    public static let all: [ModifierKey] = [rightOption, rightCommand, rightControl, rightShift, function]
-    public static let defaultKey = rightOption
+    public static let all: [ModifierKey] = [function, rightOption, rightCommand, rightControl, rightShift]
+    public static let defaultKey = function
 
     public static let escapeKeyCode: UInt16 = 53
 

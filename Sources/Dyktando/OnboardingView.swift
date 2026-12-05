@@ -1,4 +1,5 @@
 import AppKit
+import DyktandoCore
 import SwiftUI
 
 struct OnboardingView: View {
@@ -26,7 +27,7 @@ struct OnboardingView: View {
             )
 
             HStack {
-                Text(permissions.allGranted ? "All set. Hold Right Option to dictate." : "Waiting for permissions…")
+                Text(permissions.allGranted ? "All set. Hold \(ModifierKey.defaultKey.name) to dictate." : "Waiting for permissions…")
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Done", action: onDone)

@@ -56,7 +56,13 @@ import Testing
 @Suite struct ModifierKeyTests {
     @Test func rightOptionIsKeyCode61() {
         #expect(ModifierKey.rightOption.keyCode == 61)
-        #expect(ModifierKey.defaultKey == .rightOption)
+    }
+
+    @Test func defaultKeyIsFn() {
+        #expect(ModifierKey.defaultKey == .function)
+        #expect(ModifierKey.function.keyCode == 63)
+        #expect(ModifierKey.function.isPressed(rawFlags: 0x80_0000))
+        #expect(!ModifierKey.function.isPressed(rawFlags: 0x40))
     }
 
     @Test func rightOptionPressedOnlyWhenItsOwnBitIsSet() {

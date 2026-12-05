@@ -1,4 +1,5 @@
 import AppKit
+import DyktandoCore
 
 /// The menu bar icon (idle / recording / processing) and its menu.
 @MainActor
@@ -47,7 +48,7 @@ final class StatusItemController: NSObject {
         case .modelFailed(let reason):
             (symbol, tint, text) = ("exclamationmark.triangle", nil, "Model failed: \(reason)")
         case .idle:
-            (symbol, tint, text) = ("mic", nil, "Ready — hold Right Option to dictate")
+            (symbol, tint, text) = ("mic", nil, "Ready — hold \(ModifierKey.defaultKey.name) to dictate")
         case .recording:
             (symbol, tint, text) = ("mic.fill", .systemRed, "Recording…")
         case .processing:
