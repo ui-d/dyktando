@@ -26,6 +26,7 @@ struct SettingsView: View {
                         Text("Not connected (using system default)").tag(String?.some(uid))
                     }
                 }
+                Toggle("Play a sound when recording starts", isOn: $settings.startSoundEnabled)
             }
 
             Section("Speech model") {

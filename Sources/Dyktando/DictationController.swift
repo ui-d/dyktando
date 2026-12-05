@@ -36,6 +36,10 @@ final class DictationController {
     private let silenceGate = SilenceGate()
     private let dictionaryFile = TermListFile.dictionary
     private let blocklistFile = TermListFile.blocklist
+    /// Starting and stopping the audio engine can take hundreds of milliseconds (longer with
+    /// Bluetooth), so it runs here, in order, and never blocks the main thread.
+    private let audioQueue = DispatchQueue(label: "work.letdawid.dyktando.audio", qos: .userInteractive)
+    private let startSound = NSSound(named: "Tink")
     private var hotkeyState: HotkeyStateMachine.State = .idle
     private var isCapturing = false
 
@@ -108,34 +112,57 @@ final class DictationController {
             NSSound.beep()
             return
         }
-        do {
-            recorder.preferredDeviceUID = settings.inputDeviceUID
-            try recorder.start()
-            isCapturing = true
-            phase = .recording
-        } catch {
-            Log.audio.error("Could not start recording: \(error.localizedDescription, privacy: .public)")
-            NSSound.beep()
+        isCapturing = true
+        phase = .recording
+        recorder.preferredDeviceUID = settings.inputDeviceUID
+        audioQueue.async { [recorder, weak self] in
+            let started = Date()
+            do {
+                try recorder.start()
+                let seconds = Date().timeIntervalSince(started)
+                Task { @MainActor in self?.recordingDidStart(after: seconds) }
+            } catch {
+                let message = error.localizedDescription
+                Task { @MainActor in self?.recordingFailedToStart(message) }
+            }
         }
+    }
+
+    private func recordingDidStart(after seconds: TimeInterval) {
+        Log.audio.notice("Microphone ready in \(seconds * 1000, format: .fixed(precision: 0)) ms")
+        // Only cue the user if they are still holding the key.
+        guard isCapturing, settings.startSoundEnabled else { return }
+        startSound?.stop()
+        startSound?.play()
+    }
+
+    private func recordingFailedToStart(_ message: String) {
+        Log.audio.error("Could not start recording: \(message, privacy: .public)")
+        NSSound.beep()
+        guard isCapturing else { return }
+        isCapturing = false
+        phase = .idle
     }
 
     private func cancelRecording() {
         guard isCapturing else { return }
         isCapturing = false
-        recorder.stop()
+        audioQueue.async { [recorder] in recorder.stop() }
         phase = .idle
     }
 
     private func finishRecording() {
         guard isCapturing else { return }
         isCapturing = false
-
-        let stopStarted = Date()
-        let samples = recorder.stop()
-        let audioStop = Date().timeIntervalSince(stopStarted)
         phase = .processing
 
         Task {
+            let stopStarted = Date()
+            // Queued behind the start, so a quick release still stops a fully started engine.
+            let samples = await withCheckedContinuation { continuation in
+                audioQueue.async { [recorder] in continuation.resume(returning: recorder.stop()) }
+            }
+            let audioStop = Date().timeIntervalSince(stopStarted)
             await process(samples: samples, audioStop: audioStop)
             phase = .idle
         }

@@ -22,6 +22,15 @@ public enum AudioInputDevices {
         }
     }
 
+    /// The system's current default input, or nil when there is none.
+    public static func defaultInputDeviceID() -> AudioDeviceID? {
+        var propertyAddress = address(kAudioHardwarePropertyDefaultInputDevice)
+        var deviceID = AudioDeviceID(0)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &propertyAddress, 0, nil, &size, &deviceID)
+        return status == noErr && deviceID != 0 ? deviceID : nil
+    }
+
     public static func device(uid: String) -> AudioInputDevice? {
         all().first { $0.uid == uid }
     }

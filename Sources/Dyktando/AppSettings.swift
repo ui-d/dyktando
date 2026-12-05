@@ -12,6 +12,7 @@ final class AppSettings: ObservableObject {
         static let cleanupEnabled = "cleanupEnabled"
         static let whisperHintEnabled = "whisperHintEnabled"
         static let inputDeviceUID = "inputDeviceUID"
+        static let startSoundEnabled = "startSoundEnabled"
     }
 
     private let defaults: UserDefaults
@@ -25,6 +26,9 @@ final class AppSettings: ObservableObject {
     /// Nil follows the system default input.
     @Published var inputDeviceUID: String? { didSet { defaults.set(inputDeviceUID, forKey: Key.inputDeviceUID) } }
 
+    /// A short sound once the microphone is actually capturing.
+    @Published var startSoundEnabled: Bool { didSet { defaults.set(startSoundEnabled, forKey: Key.startSoundEnabled) } }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let storedKeyCode = defaults.object(forKey: Key.hotkey) as? Int
@@ -35,5 +39,6 @@ final class AppSettings: ObservableObject {
         cleanupEnabled = defaults.object(forKey: Key.cleanupEnabled) as? Bool ?? true
         whisperHintEnabled = defaults.object(forKey: Key.whisperHintEnabled) as? Bool ?? false
         inputDeviceUID = defaults.string(forKey: Key.inputDeviceUID)
+        startSoundEnabled = defaults.object(forKey: Key.startSoundEnabled) as? Bool ?? true
     }
 }

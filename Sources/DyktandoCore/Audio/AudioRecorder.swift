@@ -21,9 +21,17 @@ public enum AudioRecorderError: Error, LocalizedError {
 public final class AudioRecorder: @unchecked Sendable {
     public static let sampleRate: Double = 16_000
 
-    // A fresh engine per recording, so device changes (AirPods connecting, a new
-    // microphone choice) never leave a stale configuration behind.
+    /// The device an engine was built for. The engine is reused while this still holds,
+    /// because building a new one on every key press makes recording start noticeably late.
+    private struct Route: Equatable {
+        let preferredUID: String?
+        let deviceID: AudioDeviceID?
+    }
+
     private var engine = AVAudioEngine()
+    private var engineRoute: Route?
+    private var configurationObserver: NSObjectProtocol?
+    private var configurationChanged = false
     private let lock = NSLock()
     private var samples: [Float] = []
     private var isRecording = false
@@ -43,12 +51,8 @@ public final class AudioRecorder: @unchecked Sendable {
         lock.unlock()
         guard !wasRecording else { throw AudioRecorderError.alreadyRecording }
 
-        let engine = AVAudioEngine()
-        self.engine = engine
+        let engine = engineForCurrentRoute()
         let input = engine.inputNode
-        if let uid = preferredDeviceUID, let device = AudioInputDevices.device(uid: uid) {
-            Self.select(device: device, on: input)
-        }
         let inputFormat = input.outputFormat(forBus: 0)
         guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else {
             throw AudioRecorderError.noInputDevice
@@ -99,6 +103,38 @@ public final class AudioRecorder: @unchecked Sendable {
         let captured = samples
         samples = []
         return captured
+    }
+
+    /// Returns the existing engine, or a new one if the microphone changed since it was built.
+    private func engineForCurrentRoute() -> AVAudioEngine {
+        let preferred = preferredDeviceUID.flatMap(AudioInputDevices.device(uid:))
+        let route = Route(
+            preferredUID: preferredDeviceUID,
+            deviceID: preferred?.deviceID ?? AudioInputDevices.defaultInputDeviceID()
+        )
+        lock.lock()
+        let changed = configurationChanged
+        configurationChanged = false
+        lock.unlock()
+        if route == engineRoute, !changed { return engine }
+
+        if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
+        let engine = AVAudioEngine()
+        if let preferred {
+            Self.select(device: preferred, on: engine.inputNode)
+        }
+        // Posted when a device is plugged in or removed, or its format changes.
+        configurationObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
+        ) { [weak self] _ in
+            guard let self else { return }
+            self.lock.lock()
+            self.configurationChanged = true
+            self.lock.unlock()
+        }
+        self.engine = engine
+        engineRoute = route
+        return engine
     }
 
     private static func select(device: AudioInputDevice, on input: AVAudioInputNode) {
