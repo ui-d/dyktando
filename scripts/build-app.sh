@@ -41,7 +41,7 @@ codesign -dv "$BUNDLE" 2>&1 | grep -E '^(Identifier|TeamIdentifier)='
 
 if [[ "$INSTALL" -eq 1 ]]; then
     if pgrep -x "$APP_NAME" >/dev/null; then
-        echo "Quitting the running $APP_NAME…"
+        echo "Quitting the running ${APP_NAME}..."
         pkill -x "$APP_NAME" || true
         sleep 1
     fi
