@@ -23,6 +23,8 @@ final class DictationController {
 
     var onPhaseChange: ((DictationPhase) -> Void)?
     var onLastDictationChange: ((String?) -> Void)?
+    /// Input level (0...1) while recording, delivered on the main actor.
+    var onLevel: ((Float) -> Void)?
 
     var language: DictationLanguage = .auto
     var model: String = WhisperModel.primary
@@ -32,6 +34,13 @@ final class DictationController {
     private let inserter = PasteboardInserter(pasteboard: SystemPasteboard(), keystroke: SystemPasteKeystroke())
     private var hotkeyState: HotkeyStateMachine.State = .idle
     private var isCapturing = false
+
+    init() {
+        recorder.onLevel = { [weak self] rms in
+            let level = AudioLevel.meterLevel(rms)
+            Task { @MainActor in self?.onLevel?(level) }
+        }
+    }
 
     // MARK: Model
 

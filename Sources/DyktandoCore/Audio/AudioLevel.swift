@@ -14,4 +14,10 @@ public enum AudioLevel {
         guard rms > 0 else { return -100 }
         return max(-100, 20 * log10(rms))
     }
+
+    /// Maps an RMS value onto 0...1 for a level meter: -50 dBFS (quiet room) to -10 dBFS (loud speech).
+    public static func meterLevel(_ rms: Float, floor: Float = -50, ceiling: Float = -10) -> Float {
+        let scaled = (decibels(rms) - floor) / (ceiling - floor)
+        return min(1, max(0, scaled))
+    }
 }

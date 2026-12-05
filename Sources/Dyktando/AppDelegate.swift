@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let permissions = PermissionsModel()
     private let dictation = DictationController()
     private let hotkeys = HotkeyMonitor()
+    private let pill = RecordingPill()
     private var statusItem: StatusItemController?
     private var onboarding: OnboardingWindowController?
 
@@ -16,7 +17,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         self.statusItem = statusItem
 
-        dictation.onPhaseChange = { [weak statusItem] phase in statusItem?.update(phase: phase) }
+        dictation.onPhaseChange = { [weak statusItem, pill] phase in
+            statusItem?.update(phase: phase)
+            pill.update(phase: phase)
+        }
+        dictation.onLevel = { [pill] level in pill.push(level: level) }
         dictation.onLastDictationChange = { [weak statusItem] text in statusItem?.update(hasLastDictation: text != nil) }
         statusItem.update(phase: dictation.phase)
 

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import DyktandoCore
 
@@ -12,6 +13,16 @@ import Testing
 
     @Test func decibelsFloorsSilence() {
         #expect(AudioLevel.decibels(0) == -100)
+    }
+
+    @Test func meterLevelIsClampedToUnitRange() {
+        #expect(AudioLevel.meterLevel(0) == 0)
+        #expect(AudioLevel.meterLevel(1) == 1)
+    }
+
+    @Test func meterLevelIsHalfwayAtMinus30Decibels() {
+        let rms = Float(pow(10.0, -30.0 / 20.0))
+        #expect(abs(AudioLevel.meterLevel(rms) - 0.5) < 0.001)
     }
 
     @Test func fullScaleIsZeroDecibels() {
