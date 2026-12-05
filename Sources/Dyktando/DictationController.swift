@@ -53,6 +53,7 @@ final class DictationController {
                 Log.pipeline.error("Could not create \(file.url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
+        prepareMicrophone()
         recorder.onLevel = { [weak self] rms in
             let level = AudioLevel.meterLevel(rms)
             Task { @MainActor in self?.onLevel?(level) }
@@ -86,6 +87,15 @@ final class DictationController {
 
     private func reportDownload(_ text: String) {
         if case .loadingModel = phase { phase = .loadingModel(text) }
+    }
+
+    /// Builds the audio engine for the chosen microphone in the background.
+    func prepareMicrophone() {
+        let uid = settings.inputDeviceUID
+        audioQueue.async { [recorder] in
+            recorder.preferredDeviceUID = uid
+            recorder.prepare()
+        }
     }
 
     // MARK: Hotkey
@@ -160,7 +170,11 @@ final class DictationController {
             let stopStarted = Date()
             // Queued behind the start, so a quick release still stops a fully started engine.
             let samples = await withCheckedContinuation { continuation in
-                audioQueue.async { [recorder] in continuation.resume(returning: recorder.stop()) }
+                audioQueue.async { [recorder] in
+                    continuation.resume(returning: recorder.stopCapturing())
+                    // Releasing the microphone is slow; do it after the samples are handed over.
+                    recorder.shutDown()
+                }
             }
             let audioStop = Date().timeIntervalSince(stopStarted)
             await process(samples: samples, audioStop: audioStop)

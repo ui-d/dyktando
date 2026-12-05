@@ -42,6 +42,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.hotkeys.start()
             statusItem?.update(hotkeyName: key.name)
         }.store(in: &subscriptions)
+        settings.$inputDeviceUID.dropFirst().removeDuplicates().receive(on: RunLoop.main).sink { [weak self] _ in
+            self?.dictation.prepareMicrophone()
+        }.store(in: &subscriptions)
         // `$model` fires before the property is set, so reload on the next main-loop turn.
         settings.$model.dropFirst().removeDuplicates().receive(on: RunLoop.main).sink { [weak self] _ in
             self?.dictation.loadModel()

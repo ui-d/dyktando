@@ -92,16 +92,36 @@ public final class AudioRecorder: @unchecked Sendable {
         lock.unlock()
     }
 
+    /// Builds the engine for the current microphone ahead of time, so the first
+    /// recording does not pay for it. Does not open the microphone.
+    public func prepare() {
+        engineForCurrentRoute().prepare()
+    }
+
+    /// Stops collecting audio and returns everything captured since `start()`.
+    /// Fast: the engine keeps running until `shutDown()`, which can take ~200 ms.
+    public func stopCapturing() -> [Float] {
+        engine.inputNode.removeTap(onBus: 0)
+        lock.lock()
+        defer { lock.unlock() }
+        let captured = samples
+        samples = []
+        return captured
+    }
+
+    /// Stops the engine and releases the microphone.
+    public func shutDown() {
+        engine.stop()
+        lock.lock()
+        isRecording = false
+        lock.unlock()
+    }
+
     /// Stops recording and returns everything captured since `start()`.
     @discardableResult
     public func stop() -> [Float] {
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        lock.lock()
-        defer { lock.unlock() }
-        isRecording = false
-        let captured = samples
-        samples = []
+        let captured = stopCapturing()
+        shutDown()
         return captured
     }
 
