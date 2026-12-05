@@ -35,6 +35,8 @@ public final class AudioRecorder: @unchecked Sendable {
     private let lock = NSLock()
     private var samples: [Float] = []
     private var isRecording = false
+    /// False between `stopCapturing()` and the next `start()`; late buffers are discarded.
+    private var isCollecting = false
 
     /// UID of the microphone to record from; nil follows the system default input.
     /// If that microphone is not connected, the system default is used instead.
@@ -72,6 +74,7 @@ public final class AudioRecorder: @unchecked Sendable {
         lock.lock()
         samples = []
         samples.reserveCapacity(Int(Self.sampleRate) * 30)
+        isCollecting = true
         lock.unlock()
 
         input.removeTap(onBus: 0)
@@ -99,11 +102,12 @@ public final class AudioRecorder: @unchecked Sendable {
     }
 
     /// Stops collecting audio and returns everything captured since `start()`.
-    /// Fast: the engine keeps running until `shutDown()`, which can take ~200 ms.
+    /// Fast: it only takes the buffer. Removing the tap and stopping the engine wait on
+    /// the audio thread (150-200 ms measured), so they happen later in `shutDown()`.
     public func stopCapturing() -> [Float] {
-        engine.inputNode.removeTap(onBus: 0)
         lock.lock()
         defer { lock.unlock() }
+        isCollecting = false
         let captured = samples
         samples = []
         return captured
@@ -111,6 +115,7 @@ public final class AudioRecorder: @unchecked Sendable {
 
     /// Stops the engine and releases the microphone.
     public func shutDown() {
+        engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         lock.lock()
         isRecording = false
@@ -195,8 +200,9 @@ public final class AudioRecorder: @unchecked Sendable {
 
         let chunk = Array(UnsafeBufferPointer(start: channel, count: Int(output.frameLength)))
         lock.lock()
-        samples.append(contentsOf: chunk)
+        let collecting = isCollecting
+        if collecting { samples.append(contentsOf: chunk) }
         lock.unlock()
-        onLevel?(AudioLevel.rms(chunk))
+        if collecting { onLevel?(AudioLevel.rms(chunk)) }
     }
 }
