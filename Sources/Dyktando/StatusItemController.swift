@@ -58,28 +58,29 @@ final class StatusItemController: NSObject {
 
     func update(phase: DictationPhase) {
         self.phase = phase
-        let symbol: String
-        let tint: NSColor?
+        let style: StatusIcon.Style?
         let text: String
         switch phase {
         case .loadingModel(let detail):
-            (symbol, tint, text) = ("arrow.down.circle", nil, detail)
+            (style, text) = (.busy, detail)
         case .modelFailed(let reason):
-            (symbol, tint, text) = ("exclamationmark.triangle", nil, "Model failed: \(reason)")
+            (style, text) = (nil, "Model failed: \(reason)")
         case .idle:
-            (symbol, tint, text) = ("mic", nil, "Ready — hold \(hotkeyName) to dictate")
+            (style, text) = (.idle, "Ready — hold \(hotkeyName) to dictate")
         case .recording:
-            (symbol, tint, text) = ("mic.fill", .systemRed, "Recording…")
+            (style, text) = (.recording, "Recording…")
         case .processing:
-            (symbol, tint, text) = ("ellipsis.circle", nil, "Transcribing…")
+            (style, text) = (.busy, "Transcribing…")
         }
         statusLine.title = text
         guard let button = item.button else { return }
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: text)
-        // Template images follow the menu bar colour; the recording state is tinted red instead.
-        image?.isTemplate = tint == nil
-        button.image = image
-        button.contentTintColor = tint
+        if let style {
+            button.image = StatusIcon.image(style, description: text)
+        } else {
+            let warning = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: text)
+            warning?.isTemplate = true
+            button.image = warning
+        }
     }
 
     func update(hasLastDictation: Bool) {

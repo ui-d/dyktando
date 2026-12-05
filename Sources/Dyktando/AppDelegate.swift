@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let permissions = PermissionsModel()
     private let settings = AppSettings()
     private let apiKey = APIKeyModel()
+    private let loginItem = LoginItem()
     private lazy var dictation = DictationController(settings: settings, apiKey: apiKey)
     private var settingsWindow: SettingsWindowController?
     private var subscriptions = Set<AnyCancellable>()
@@ -62,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showSettings() {
-        let controller = settingsWindow ?? SettingsWindowController(settings: settings, apiKey: apiKey)
+        let controller = settingsWindow ?? SettingsWindowController(settings: settings, apiKey: apiKey, loginItem: loginItem)
         settingsWindow = controller
         controller.show()
     }

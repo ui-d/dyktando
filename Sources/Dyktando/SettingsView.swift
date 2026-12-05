@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var apiKey: APIKeyModel
+    @ObservedObject var loginItem: LoginItem
     @State private var keyDraft = ""
     @State private var microphones: [AudioInputDevice] = []
 
@@ -75,6 +76,17 @@ struct SettingsView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+
+            Section("General") {
+                Toggle("Launch at login", isOn: Binding(get: { loginItem.isEnabled }, set: loginItem.setEnabled))
+                if let error = loginItem.lastError {
+                    Text(error).font(.callout).foregroundStyle(.red)
+                }
+                Toggle("Keep a history of the last 200 dictations", isOn: $settings.historyEnabled)
+                Text("Stored only on this Mac, in history.jsonl.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
         .frame(width: 520)
@@ -101,7 +113,7 @@ struct SettingsView: View {
 final class SettingsWindowController {
     private let window: NSWindow
 
-    init(settings: AppSettings, apiKey: APIKeyModel) {
+    init(settings: AppSettings, apiKey: APIKeyModel, loginItem: LoginItem) {
         let window = NSWindow(
             contentRect: .zero,
             styleMask: [.titled, .closable],
@@ -110,7 +122,7 @@ final class SettingsWindowController {
         )
         window.title = "Dyktando Settings"
         window.isReleasedWhenClosed = false
-        window.contentViewController = NSHostingController(rootView: SettingsView(settings: settings, apiKey: apiKey))
+        window.contentViewController = NSHostingController(rootView: SettingsView(settings: settings, apiKey: apiKey, loginItem: loginItem))
         self.window = window
     }
 

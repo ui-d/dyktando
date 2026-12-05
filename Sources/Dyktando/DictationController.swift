@@ -34,6 +34,7 @@ final class DictationController {
     private let inserter = PasteboardInserter(pasteboard: SystemPasteboard(), keystroke: SystemPasteKeystroke())
     private let cleanupClient = CleanupClient()
     private let silenceGate = SilenceGate()
+    private let history = HistoryStore()
     private let dictionaryFile = TermListFile.dictionary
     private let blocklistFile = TermListFile.blocklist
     /// Starting and stopping the audio engine can take hundreds of milliseconds (longer with
@@ -215,6 +216,7 @@ final class DictationController {
         }
 
         var text = raw
+        var cleanedText: String?
         var cleanupSeconds: TimeInterval?
         if settings.cleanupEnabled {
             let cleanup = await cleanupClient.clean(transcript: raw, dictionary: dictionary, apiKey: apiKey.key)
@@ -222,6 +224,7 @@ final class DictationController {
             if let failure = cleanup.failure {
                 Log.pipeline.notice("Cleanup skipped, pasting raw text: \(String(describing: failure), privacy: .public)")
             } else {
+                cleanedText = cleanup.text
                 cleanupSeconds = cleanup.seconds
             }
         }
@@ -240,6 +243,16 @@ final class DictationController {
             paste: Date().timeIntervalSince(pasteStarted)
         )
         Log.pipeline.notice("Dictation: \(timings.summary, privacy: .public)")
+        if settings.historyEnabled {
+            let entry = HistoryEntry(date: Date(), rawText: raw, cleanedText: cleanedText, timings: timings)
+            Task { [history] in
+                do {
+                    try await history.append(entry)
+                } catch {
+                    Log.pipeline.error("Could not write history: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
 
         switch outcome {
         case .pasted(let token):
