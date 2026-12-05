@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "DyktandoCore", targets: ["DyktandoCore"]),
+        .executable(name: "Dyktando", targets: ["Dyktando"]),
         .executable(name: "dyktando-spike", targets: ["dyktando-spike"]),
     ],
     dependencies: [
@@ -17,6 +18,10 @@ let package = Package(
             dependencies: [
                 .product(name: "WhisperKit", package: "argmax-oss-swift"),
             ]
+        ),
+        .executableTarget(
+            name: "Dyktando",
+            dependencies: ["DyktandoCore"]
         ),
         .executableTarget(
             name: "dyktando-spike",

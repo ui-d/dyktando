@@ -1,6 +1,6 @@
 import os
 
-/// Shared loggers. View with: log stream --predicate 'subsystem == "work.letdawid.dyktando"'
+/// Shared loggers. View with: /usr/bin/log stream --predicate 'subsystem == "work.letdawid.dyktando"'
 public enum Log {
     public static let subsystem = "work.letdawid.dyktando"
 

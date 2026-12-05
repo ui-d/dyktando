@@ -49,7 +49,7 @@ public actor Transcriber {
     /// `progress` reports the download fraction (0...1) of whichever model is being fetched.
     public func load(
         preferred: String = WhisperModel.primary,
-        fallback: String? = WhisperModel.fallback,
+        fallback: String? = nil,
         modelsDirectory: URL = AppPaths.modelsDirectory,
         compute: ComputePlan = ComputePlan(),
         progress: @escaping @Sendable (String, Double) -> Void = { _, _ in }
@@ -57,7 +57,8 @@ public actor Transcriber {
         do {
             try await loadModel(preferred, modelsDirectory: modelsDirectory, compute: compute, progress: progress)
         } catch {
-            guard let fallback, fallback != preferred else { throw error }
+            let fallback = fallback ?? WhisperModel.fallback(for: preferred)
+            guard fallback != preferred else { throw error }
             Log.transcription.error("Loading \(preferred) failed (\(error.localizedDescription)); trying \(fallback)")
             try await loadModel(fallback, modelsDirectory: modelsDirectory, compute: compute, progress: progress)
         }

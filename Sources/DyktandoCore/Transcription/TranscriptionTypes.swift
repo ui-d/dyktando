@@ -57,6 +57,15 @@ public struct TranscriptionOutput: Equatable, Sendable {
 }
 
 public enum WhisperModel {
-    public static let primary = "large-v3-v20240930_turbo"
-    public static let fallback = "large-v3-v20240930_626MB"
+    public static let compact = "large-v3-v20240930_626MB"
+    public static let turbo = "large-v3-v20240930_turbo"
+
+    /// The 626MB model is the default: on an M1 Pro it transcribes ~0.2-0.8 s faster than turbo.
+    public static let primary = compact
+    public static let all = [compact, turbo]
+
+    /// The model to try when `model` cannot be downloaded or loaded.
+    public static func fallback(for model: String) -> String {
+        model == compact ? turbo : compact
+    }
 }
