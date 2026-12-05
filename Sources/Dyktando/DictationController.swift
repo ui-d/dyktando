@@ -26,16 +26,29 @@ final class DictationController {
     /// Input level (0...1) while recording, delivered on the main actor.
     var onLevel: ((Float) -> Void)?
 
-    var language: DictationLanguage = .auto
-    var model: String = WhisperModel.primary
+    private let settings: AppSettings
+    private let apiKey: APIKeyModel
 
     private let recorder = AudioRecorder()
     private let transcriber = Transcriber()
     private let inserter = PasteboardInserter(pasteboard: SystemPasteboard(), keystroke: SystemPasteKeystroke())
+    private let cleanupClient = CleanupClient()
+    private let silenceGate = SilenceGate()
+    private let dictionaryFile = TermListFile.dictionary
+    private let blocklistFile = TermListFile.blocklist
     private var hotkeyState: HotkeyStateMachine.State = .idle
     private var isCapturing = false
 
-    init() {
+    init(settings: AppSettings, apiKey: APIKeyModel) {
+        self.settings = settings
+        self.apiKey = apiKey
+        for file in [dictionaryFile, blocklistFile] {
+            do {
+                try file.createIfMissing()
+            } catch {
+                Log.pipeline.error("Could not create \(file.url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
+        }
         recorder.onLevel = { [weak self] rms in
             let level = AudioLevel.meterLevel(rms)
             Task { @MainActor in self?.onLevel?(level) }
@@ -46,7 +59,7 @@ final class DictationController {
 
     func loadModel() {
         phase = .loadingModel("Loading model…")
-        let model = model
+        let model = settings.model
         let reportDownload: @Sendable (Double) -> Void = { [weak self] fraction in
             guard fraction < 1 else { return }
             let text = String(format: "Downloading model %.0f%%", fraction * 100)
@@ -96,6 +109,7 @@ final class DictationController {
             return
         }
         do {
+            recorder.preferredDeviceUID = settings.inputDeviceUID
             try recorder.start()
             isCapturing = true
             phase = .recording
@@ -121,28 +135,57 @@ final class DictationController {
         let audioStop = Date().timeIntervalSince(stopStarted)
         phase = .processing
 
-        let language = language
         Task {
-            await process(samples: samples, language: language, audioStop: audioStop)
+            await process(samples: samples, audioStop: audioStop)
             phase = .idle
         }
     }
 
     // MARK: Pipeline
 
-    private func process(samples: [Float], language: DictationLanguage, audioStop: TimeInterval) async {
+    private func process(samples: [Float], audioStop: TimeInterval) async {
+        // Guard 1: never hand silence to Whisper; that is where it invents phrases.
+        guard !silenceGate.isSilent(samples) else {
+            let level = AudioLevel.decibels(AudioLevel.rms(samples))
+            Log.pipeline.notice("Skipped: recording is silent (\(level, format: .fixed(precision: 1)) dBFS)")
+            return
+        }
+
+        let dictionary = dictionaryFile.read()
+        let hint = settings.whisperHintEnabled ? DefaultDictionary.joined(dictionary) : nil
         let output: TranscriptionOutput
         do {
-            output = try await transcriber.transcribe(samples: samples, language: language, promptHint: nil)
+            output = try await transcriber.transcribe(samples: samples, language: settings.language, promptHint: hint)
         } catch {
             Log.pipeline.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
             NSSound.beep()
             return
         }
 
-        let text = output.text
-        guard !text.isEmpty else {
+        // Guards 2 and 3: drop low-confidence segments and blocklisted phrases.
+        let filtered = HallucinationFilter(blocklist: blocklistFile.read()).filter(output.segments)
+        for dropped in filtered.dropped {
+            Log.pipeline.notice("Dropped segment (\(String(describing: dropped.reason), privacy: .public))")
+        }
+        let raw = filtered.text
+        guard !raw.isEmpty else {
             Log.pipeline.notice("Empty transcript; nothing pasted")
+            return
+        }
+
+        var text = raw
+        var cleanupSeconds: TimeInterval?
+        if settings.cleanupEnabled {
+            let cleanup = await cleanupClient.clean(transcript: raw, dictionary: dictionary, apiKey: apiKey.key)
+            text = cleanup.text
+            if let failure = cleanup.failure {
+                Log.pipeline.notice("Cleanup skipped, pasting raw text: \(String(describing: failure), privacy: .public)")
+            } else {
+                cleanupSeconds = cleanup.seconds
+            }
+        }
+        guard !text.isEmpty else {
+            Log.pipeline.notice("Cleanup returned empty text; nothing pasted")
             return
         }
         lastDictation = text
@@ -152,7 +195,7 @@ final class DictationController {
         let timings = StageTimings(
             audioStop: audioStop,
             transcription: output.seconds,
-            cleanup: nil,
+            cleanup: cleanupSeconds,
             paste: Date().timeIntervalSince(pasteStarted)
         )
         Log.pipeline.notice("Dictation: \(timings.summary, privacy: .public)")

@@ -1,5 +1,4 @@
 import AppKit
-import DyktandoCore
 
 /// The menu bar icon (idle / recording / processing) and its menu.
 @MainActor
@@ -8,10 +7,20 @@ final class StatusItemController: NSObject {
     private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let copyLastItem = NSMenuItem(title: "Copy Last Dictation", action: nil, keyEquivalent: "c")
     private let onCopyLast: () -> Void
+    private let onShowSettings: () -> Void
     private let onShowPermissions: () -> Void
+    private var hotkeyName: String
+    private var phase: DictationPhase = .idle
 
-    init(onCopyLast: @escaping () -> Void, onShowPermissions: @escaping () -> Void) {
+    init(
+        hotkeyName: String,
+        onCopyLast: @escaping () -> Void,
+        onShowSettings: @escaping () -> Void,
+        onShowPermissions: @escaping () -> Void
+    ) {
+        self.hotkeyName = hotkeyName
         self.onCopyLast = onCopyLast
+        self.onShowSettings = onShowSettings
         self.onShowPermissions = onShowPermissions
         super.init()
         item.menu = makeMenu()
@@ -29,6 +38,10 @@ final class StatusItemController: NSObject {
         copyLastItem.action = #selector(copyLast)
         menu.addItem(copyLastItem)
 
+        let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
+
         let permissions = NSMenuItem(title: "Permissions…", action: #selector(showPermissions), keyEquivalent: "")
         permissions.target = self
         menu.addItem(permissions)
@@ -38,7 +51,13 @@ final class StatusItemController: NSObject {
         return menu
     }
 
+    func update(hotkeyName: String) {
+        self.hotkeyName = hotkeyName
+        update(phase: phase)
+    }
+
     func update(phase: DictationPhase) {
+        self.phase = phase
         let symbol: String
         let tint: NSColor?
         let text: String
@@ -48,7 +67,7 @@ final class StatusItemController: NSObject {
         case .modelFailed(let reason):
             (symbol, tint, text) = ("exclamationmark.triangle", nil, "Model failed: \(reason)")
         case .idle:
-            (symbol, tint, text) = ("mic", nil, "Ready — hold \(ModifierKey.defaultKey.name) to dictate")
+            (symbol, tint, text) = ("mic", nil, "Ready — hold \(hotkeyName) to dictate")
         case .recording:
             (symbol, tint, text) = ("mic.fill", .systemRed, "Recording…")
         case .processing:
@@ -68,5 +87,6 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func copyLast() { onCopyLast() }
+    @objc private func showSettings() { onShowSettings() }
     @objc private func showPermissions() { onShowPermissions() }
 }

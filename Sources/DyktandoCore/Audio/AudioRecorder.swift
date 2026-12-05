@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreAudio
 import Foundation
 
 public enum AudioRecorderError: Error, LocalizedError {
@@ -20,10 +21,16 @@ public enum AudioRecorderError: Error, LocalizedError {
 public final class AudioRecorder: @unchecked Sendable {
     public static let sampleRate: Double = 16_000
 
-    private let engine = AVAudioEngine()
+    // A fresh engine per recording, so device changes (AirPods connecting, a new
+    // microphone choice) never leave a stale configuration behind.
+    private var engine = AVAudioEngine()
     private let lock = NSLock()
     private var samples: [Float] = []
     private var isRecording = false
+
+    /// UID of the microphone to record from; nil follows the system default input.
+    /// If that microphone is not connected, the system default is used instead.
+    public var preferredDeviceUID: String?
 
     /// Called on the audio thread with the RMS of each converted buffer.
     public var onLevel: (@Sendable (Float) -> Void)?
@@ -36,7 +43,12 @@ public final class AudioRecorder: @unchecked Sendable {
         lock.unlock()
         guard !wasRecording else { throw AudioRecorderError.alreadyRecording }
 
+        let engine = AVAudioEngine()
+        self.engine = engine
         let input = engine.inputNode
+        if let uid = preferredDeviceUID, let device = AudioInputDevices.device(uid: uid) {
+            Self.select(device: device, on: input)
+        }
         let inputFormat = input.outputFormat(forBus: 0)
         guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else {
             throw AudioRecorderError.noInputDevice
@@ -87,6 +99,22 @@ public final class AudioRecorder: @unchecked Sendable {
         let captured = samples
         samples = []
         return captured
+    }
+
+    private static func select(device: AudioInputDevice, on input: AVAudioInputNode) {
+        guard let unit = input.audioUnit else { return }
+        var deviceID = device.deviceID
+        let status = AudioUnitSetProperty(
+            unit,
+            kAudioOutputUnitProperty_CurrentDevice,
+            kAudioUnitScope_Global,
+            0,
+            &deviceID,
+            UInt32(MemoryLayout<AudioDeviceID>.size)
+        )
+        if status != noErr {
+            Log.audio.error("Could not select microphone \(device.name, privacy: .public) (status \(status)); using the system default")
+        }
     }
 
     private func handle(buffer: AVAudioPCMBuffer, converter: AVAudioConverter, targetFormat: AVAudioFormat) {

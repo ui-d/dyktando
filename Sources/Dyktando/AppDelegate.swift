@@ -1,18 +1,26 @@
 import AppKit
+import Combine
 import DyktandoCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let permissions = PermissionsModel()
-    private let dictation = DictationController()
+    private let settings = AppSettings()
+    private let apiKey = APIKeyModel()
+    private lazy var dictation = DictationController(settings: settings, apiKey: apiKey)
+    private var settingsWindow: SettingsWindowController?
+    private var subscriptions = Set<AnyCancellable>()
     private let hotkeys = HotkeyMonitor()
     private let pill = RecordingPill()
     private var statusItem: StatusItemController?
     private var onboarding: OnboardingWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        MainMenu.install()
         let statusItem = StatusItemController(
+            hotkeyName: settings.hotkey.name,
             onCopyLast: { [weak self] in self?.dictation.copyLastDictation() },
+            onShowSettings: { [weak self] in self?.showSettings() },
             onShowPermissions: { [weak self] in self?.showOnboarding() }
         )
         self.statusItem = statusItem
@@ -25,8 +33,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dictation.onLastDictationChange = { [weak statusItem] text in statusItem?.update(hasLastDictation: text != nil) }
         statusItem.update(phase: dictation.phase)
 
+        hotkeys.key = settings.hotkey
         hotkeys.onEvent = { [weak self] event in self?.dictation.handle(event) }
         hotkeys.start()
+
+        settings.$hotkey.dropFirst().sink { [weak self, weak statusItem] key in
+            self?.hotkeys.key = key
+            self?.hotkeys.start()
+            statusItem?.update(hotkeyName: key.name)
+        }.store(in: &subscriptions)
+        // `$model` fires before the property is set, so reload on the next main-loop turn.
+        settings.$model.dropFirst().removeDuplicates().receive(on: RunLoop.main).sink { [weak self] _ in
+            self?.dictation.loadModel()
+        }.store(in: &subscriptions)
 
         // Global key monitors only deliver events once Accessibility is granted, so re-arm then.
         permissions.onAccessibilityGranted = { [weak self] in self?.hotkeys.start() }
@@ -39,8 +58,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func showSettings() {
+        let controller = settingsWindow ?? SettingsWindowController(settings: settings, apiKey: apiKey)
+        settingsWindow = controller
+        controller.show()
+    }
+
     private func showOnboarding() {
-        let controller = onboarding ?? OnboardingWindowController(permissions: permissions)
+        let controller = onboarding ?? OnboardingWindowController(permissions: permissions, settings: settings)
         onboarding = controller
         controller.show()
     }

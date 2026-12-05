@@ -1,0 +1,121 @@
+import AppKit
+import DyktandoCore
+import SwiftUI
+
+struct SettingsView: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var apiKey: APIKeyModel
+    @State private var keyDraft = ""
+    @State private var microphones: [AudioInputDevice] = []
+
+    var body: some View {
+        Form {
+            Section("Dictation") {
+                Picker("Dictation key", selection: $settings.hotkey) {
+                    ForEach(ModifierKey.all) { key in Text(key.name).tag(key) }
+                }
+                Picker("Language", selection: $settings.language) {
+                    Text("Auto-detect").tag(DictationLanguage.auto)
+                    Text("Polish").tag(DictationLanguage.pl)
+                    Text("English").tag(DictationLanguage.en)
+                }
+                Picker("Microphone", selection: $settings.inputDeviceUID) {
+                    Text("System default").tag(String?.none)
+                    ForEach(microphones) { device in Text(device.name).tag(String?.some(device.uid)) }
+                    if let uid = settings.inputDeviceUID, !microphones.contains(where: { $0.uid == uid }) {
+                        Text("Not connected (using system default)").tag(String?.some(uid))
+                    }
+                }
+            }
+
+            Section("Speech model") {
+                Picker("Model", selection: $settings.model) {
+                    Text("Large v3 turbo, 626 MB (faster)").tag(WhisperModel.compact)
+                    Text("Large v3 turbo, full size").tag(WhisperModel.turbo)
+                }
+                Toggle("Give Whisper the dictionary as a hint (about 1 s slower)", isOn: $settings.whisperHintEnabled)
+            }
+
+            Section("Cleanup") {
+                Toggle("Clean up text with Claude Haiku", isOn: $settings.cleanupEnabled)
+                LabeledContent("Anthropic API key") {
+                    if apiKey.hasKey {
+                        HStack {
+                            Text("Saved in Keychain").foregroundStyle(.secondary)
+                            Button("Remove", action: apiKey.remove)
+                        }
+                    } else {
+                        HStack {
+                            SecureField("sk-ant-…", text: $keyDraft)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 220)
+                                .onSubmit(saveKey)
+                            Button("Save", action: saveKey)
+                                .disabled(keyDraft.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
+                    }
+                }
+                if let error = apiKey.lastError {
+                    Text(error).font(.callout).foregroundStyle(.red)
+                }
+                if settings.cleanupEnabled && !apiKey.hasKey {
+                    Text("Without a key, the raw transcript is pasted.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section("Word lists") {
+                HStack {
+                    Button("Open Dictionary") { open(.dictionary) }
+                    Button("Open Hallucination Blocklist") { open(.blocklist) }
+                }
+                Text("One entry per line. Changes apply to the next dictation.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 520)
+        .fixedSize(horizontal: false, vertical: true)
+        .onAppear { microphones = AudioInputDevices.all() }
+    }
+
+    private func saveKey() {
+        apiKey.save(keyDraft)
+        keyDraft = ""
+    }
+
+    private func open(_ file: TermListFile) {
+        do {
+            try file.createIfMissing()
+            NSWorkspace.shared.open(file.url)
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+    }
+}
+
+@MainActor
+final class SettingsWindowController {
+    private let window: NSWindow
+
+    init(settings: AppSettings, apiKey: APIKeyModel) {
+        let window = NSWindow(
+            contentRect: .zero,
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "Dyktando Settings"
+        window.isReleasedWhenClosed = false
+        window.contentViewController = NSHostingController(rootView: SettingsView(settings: settings, apiKey: apiKey))
+        self.window = window
+    }
+
+    func show() {
+        if !window.isVisible { window.center() }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+}

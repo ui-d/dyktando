@@ -1,9 +1,9 @@
 import AppKit
-import DyktandoCore
 import SwiftUI
 
 struct OnboardingView: View {
     @ObservedObject var permissions: PermissionsModel
+    @ObservedObject var settings: AppSettings
     let onDone: () -> Void
 
     var body: some View {
@@ -27,7 +27,7 @@ struct OnboardingView: View {
             )
 
             HStack {
-                Text(permissions.allGranted ? "All set. Hold \(ModifierKey.defaultKey.name) to dictate." : "Waiting for permissions…")
+                Text(permissions.allGranted ? "All set. Hold \(settings.hotkey.name) to dictate." : "Waiting for permissions…")
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Done", action: onDone)
@@ -70,7 +70,7 @@ private struct PermissionRow: View {
 final class OnboardingWindowController {
     private let window: NSWindow
 
-    init(permissions: PermissionsModel) {
+    init(permissions: PermissionsModel, settings: AppSettings) {
         let window = NSWindow(
             contentRect: .zero,
             styleMask: [.titled, .closable],
@@ -81,7 +81,7 @@ final class OnboardingWindowController {
         window.isReleasedWhenClosed = false
         self.window = window
         window.contentViewController = NSHostingController(
-            rootView: OnboardingView(permissions: permissions, onDone: { [weak window] in window?.close() })
+            rootView: OnboardingView(permissions: permissions, settings: settings, onDone: { [weak window] in window?.close() })
         )
     }
 
