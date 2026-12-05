@@ -140,7 +140,8 @@ final class DictationController {
     }
 
     private func recordingDidStart(after seconds: TimeInterval) {
-        Log.audio.notice("Microphone ready in \(seconds * 1000, format: .fixed(precision: 0)) ms")
+        let active = AudioInputDevices.runningNames().joined(separator: ", ")
+        Log.audio.notice("Microphone ready in \(seconds * 1000, format: .fixed(precision: 0)) ms; recording from: \(active, privacy: .public)")
         // Only cue the user if they are still holding the key.
         guard isCapturing, settings.startSoundEnabled else { return }
         startSound?.stop()

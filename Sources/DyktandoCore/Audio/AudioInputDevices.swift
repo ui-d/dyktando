@@ -35,6 +35,19 @@ public enum AudioInputDevices {
         all().first { $0.uid == uid }
     }
 
+    /// Names of the microphones that some process is recording from right now.
+    public static func runningNames() -> [String] {
+        all().filter { isRunning($0.deviceID) }.map(\.name)
+    }
+
+    private static func isRunning(_ deviceID: AudioDeviceID) -> Bool {
+        var propertyAddress = address(kAudioDevicePropertyDeviceIsRunningSomewhere)
+        var running: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        let status = AudioObjectGetPropertyData(deviceID, &propertyAddress, 0, nil, &size, &running)
+        return status == noErr && running != 0
+    }
+
     private static func address(
         _ selector: AudioObjectPropertySelector,
         scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal

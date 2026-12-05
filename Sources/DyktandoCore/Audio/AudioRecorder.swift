@@ -55,7 +55,16 @@ public final class AudioRecorder: @unchecked Sendable {
 
         let engine = engineForCurrentRoute()
         let input = engine.inputNode
-        let inputFormat = input.outputFormat(forBus: 0)
+        // The engine can fall back to the system default input after a route change
+        // (for example Bluetooth headphones connecting), so the choice is re-applied
+        // on every start rather than trusted from when the engine was built.
+        if let preferred = preferredDeviceUID.flatMap(AudioInputDevices.device(uid:)),
+           Self.currentDevice(of: input) != preferred.deviceID {
+            Self.select(device: preferred, on: input)
+        }
+        // The hardware format, not the node's cached output format: a tap whose format
+        // differs from the hardware raises an Objective-C exception.
+        let inputFormat = input.inputFormat(forBus: 0)
         guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0 else {
             throw AudioRecorderError.noInputDevice
         }
@@ -160,6 +169,14 @@ public final class AudioRecorder: @unchecked Sendable {
         self.engine = engine
         engineRoute = route
         return engine
+    }
+
+    private static func currentDevice(of input: AVAudioInputNode) -> AudioDeviceID? {
+        guard let unit = input.audioUnit else { return nil }
+        var deviceID = AudioDeviceID(0)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        let status = AudioUnitGetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &deviceID, &size)
+        return status == noErr ? deviceID : nil
     }
 
     private static func select(device: AudioInputDevice, on input: AVAudioInputNode) {
