@@ -1,0 +1,199 @@
+<p align="center">
+  <img src="docs/images/hero.svg" alt="Dyktando: push-to-talk dictation for macOS" width="900">
+</p>
+
+# Dyktando
+
+Push-to-talk dictation for macOS. Hold a key, speak, release, and the text is pasted into whatever app has focus.
+
+Speech recognition runs on your Mac with [WhisperKit](https://github.com/argmaxinc/argmax-oss-swift). Your audio never leaves the machine. Optionally, the transcript text (never audio) is sent to Claude Haiku to fix punctuation and remove "um" and "yyy".
+
+It was built for dictating in Polish, English, and Polish with English technical terms mixed in, but Whisper handles many other languages too.
+
+> **Status:** a personal project that one person uses daily on one machine (MacBook Pro M1 Pro, macOS 27). There is no prebuilt download; you build it yourself. The cleanup step is covered by unit tests but has not yet been exercised against the live API.
+
+## How it works
+
+<p align="center">
+  <img src="docs/images/how-it-works.svg" alt="Hold Fn, speak, release, text appears" width="900">
+</p>
+
+1. **Hold the dictation key** (Fn by default). The microphone opens, a short sound plays, and a small pill appears at the bottom of the screen showing your input level.
+2. **Speak.**
+3. **Release.** Whisper transcribes the recording locally.
+4. **The text is pasted** where your cursor is. Your previous clipboard contents are put back afterwards.
+
+Press **Escape** while holding the key to cancel. Holds shorter than 0.3 s are ignored, so brushing the key does nothing.
+
+The menu bar icon shows what the app is doing:
+
+<p align="center">
+  <img src="docs/images/menu-bar-icon.svg" alt="Menu bar icon: idle, recording, working" width="900">
+</p>
+
+## Privacy
+
+<p align="center">
+  <img src="docs/images/privacy.svg" alt="Audio and transcription stay on your Mac" width="900">
+</p>
+
+- **Audio** is held in memory only, transcribed on your Mac, and discarded. It is never written to disk or sent anywhere.
+- **Cleanup is optional.** When it is on, the transcript text is sent to the Anthropic API. When it is off, or you have not entered an API key, nothing leaves your Mac.
+- **The API key** is stored in the macOS Keychain and entered only in the Settings window.
+- **History** (the last 200 dictations) is a local file readable only by your user account. You can turn it off.
+- There is no account, no telemetry, and no sync.
+
+## Features
+
+- Hold-to-talk with a configurable key: Fn (Globe), Right Option, Right Command, Right Control, or Right Shift
+- Local transcription with Whisper large-v3 turbo; language is auto-detected or fixed to Polish or English
+- Guards against Whisper's invented phrases:
+  - silent recordings are never transcribed
+  - low-confidence segments are dropped
+  - an editable blocklist removes known offenders such as "Thanks for watching"
+- Optional cleanup with Claude Haiku, with a 3-second limit; if it is slow or fails, the raw transcript is pasted instead
+- A personal dictionary of names and terms that should be spelled exactly
+- Microphone picker, so Bluetooth headphones can stay in high-quality music mode while the Mac's own microphone records
+- "Copy Last Dictation" in the menu, launch at login, and per-stage timing logs
+
+## Requirements
+
+- An Apple silicon Mac running macOS 14 or later
+- Xcode 16 or later
+- An Apple Development signing certificate (a free Apple ID is enough)
+- About 650 MB of disk space for the speech model, downloaded on first launch
+- Optional: an [Anthropic API key](https://console.anthropic.com/) for cleanup
+
+## Build and install
+
+```bash
+git clone https://github.com/ui-d/dyktando.git
+```
+
+```bash
+cd dyktando
+```
+
+```bash
+scripts/build-app.sh
+```
+
+The script builds a release binary, assembles `Dyktando.app`, signs it, and installs it to `/Applications`. Then start it:
+
+```bash
+open /Applications/Dyktando.app
+```
+
+### Why signing matters
+
+macOS ties the Accessibility permission to the app's code signature. An unsigned or ad-hoc signed app loses that permission on every rebuild, so the build script refuses to continue without a real signing identity.
+
+Check whether you have one:
+
+```bash
+security find-identity -v -p codesigning
+```
+
+If the list is empty:
+
+1. Open Xcode → Settings → Accounts, and sign in with your Apple ID.
+2. Select your team → Manage Certificates → **+** → Apple Development.
+3. Run the command above again.
+
+If the certificate exists but is reported as invalid, the Apple intermediate certificate is probably missing. Download "Worldwide Developer Relations - G3" from [Apple's certificate authority page](https://www.apple.com/certificateauthority/) and open it to add it to your keychain.
+
+To sign with a different identity, set `DYKTANDO_SIGN_IDENTITY` to its name before running the script.
+
+## First run
+
+1. **Grant two permissions** when the onboarding window asks:
+   - **Microphone**, to record you
+   - **Accessibility**, to detect the dictation key and paste the text
+2. **Wait for the model.** The first launch downloads about 626 MB; the menu shows progress.
+3. **If you use the Fn key:** open System Settings → Keyboard and set "Press 🌐 key to" to **Do Nothing**, otherwise macOS also opens the emoji picker.
+4. **Optional:** open Settings from the menu bar icon and paste your Anthropic API key to enable cleanup.
+
+## Settings
+
+| Setting | What it does |
+|---|---|
+| Dictation key | The key you hold to record |
+| Language | Auto-detect, Polish, or English |
+| Microphone | System default, or a specific device |
+| Start sound | A short sound when the microphone is ready |
+| Model | Large v3 turbo 626 MB (default, faster) or the full-size turbo |
+| Whisper hint | Passes your dictionary to Whisper; about 1 s slower |
+| Cleanup | Sends the transcript to Claude Haiku for punctuation and filler removal |
+| Launch at login | Starts Dyktando when you log in |
+| History | Keeps the last 200 dictations in a local file |
+
+## Your files
+
+Everything lives in `~/Library/Application Support/Dyktando/`:
+
+| File | Purpose |
+|---|---|
+| `dictionary.txt` | Terms to spell exactly, one per line. Open it from Settings. |
+| `blocklist.txt` | Phrases Whisper tends to invent, one per line. |
+| `history.jsonl` | The last 200 dictations with timings, one JSON object per line. |
+| `models/` | The downloaded speech model. |
+
+The dictionary ships with the author's own terms. Replace them with yours; changes apply to the next dictation.
+
+## Speed
+
+Measured on a MacBook Pro M1 Pro with the default model, from key release to pasted text, cleanup off:
+
+- typical dictation: 1.2 to 1.7 s, almost all of it transcription
+- microphone start after pressing the key: about 0.1 s
+
+Whisper processes audio in fixed 30-second windows, so a 3-second and a 20-second recording take about the same time. Newer chips are faster.
+
+To watch the timings live:
+
+```bash
+/usr/bin/log stream --predicate 'subsystem == "work.letdawid.dyktando"' --style compact
+```
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Nothing happens when I hold the key | Open Permissions… from the menu and check that Accessibility is granted. After changing the signing identity you have to grant it again. |
+| The emoji picker opens | Set "Press 🌐 key to" to Do Nothing in System Settings → Keyboard. |
+| Music in Bluetooth headphones stops or sounds worse while recording | Choose the Mac's built-in microphone in Settings. Recording through the headphones' microphone switches them into call mode. |
+| The text is pasted without punctuation fixes | Cleanup is off or no API key is saved; the log line says `Cleanup skipped`. |
+| The build script stops at signing | See "Why signing matters" above. If it hangs, look for a Keychain prompt hidden behind other windows. |
+
+## Development
+
+The project is a Swift package with no Xcode project file.
+
+```bash
+swift build
+```
+
+```bash
+swift test
+```
+
+| Target | Contents |
+|---|---|
+| `DyktandoCore` | Recording, transcription, filters, cleanup client, pasteboard, history. Unit-tested. |
+| `Dyktando` | The menu bar app: hotkey monitor, status item, recording pill, settings, onboarding. |
+| `dyktando-spike` | A command-line tool that records a few seconds and prints the transcript and latency. |
+
+The only dependency is [argmax-oss-swift](https://github.com/argmaxinc/argmax-oss-swift) (WhisperKit). Ideas that are not built yet are in [LATER.md](LATER.md).
+
+## Build your own version
+
+This app was written by Claude from a single specification. If you want your own variant, with different languages, a different key, or a different cleanup style, start from [docs/BUILD_PROMPT.md](docs/BUILD_PROMPT.md): a prompt for Claude Code (Fable 5.2) that includes what was learned while building this one.
+
+## Acknowledgements
+
+- [WhisperKit](https://github.com/argmaxinc/argmax-oss-swift) by Argmax, and OpenAI's Whisper models
+- Inspired by Wispr Flow. Dyktando is an independent project and is not affiliated with Wispr, Argmax, OpenAI, or Anthropic.
+
+## License
+
+[MIT](LICENSE)
