@@ -15,6 +15,8 @@ final class AppSettings: ObservableObject {
         static let startSoundEnabled = "startSoundEnabled"
         static let historyEnabled = "historyEnabled"
         static let excludedApps = "excludedApps"
+        static let dailyNoteEnabled = "dailyNoteEnabled"
+        static let dailyNoteFolder = "dailyNoteFolder"
     }
 
     private let defaults: UserDefaults
@@ -39,6 +41,11 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(try? JSONEncoder().encode(excludedApps), forKey: Key.excludedApps) }
     }
 
+    /// Also append each archived dictation to a plain Markdown note for that day. Off by default.
+    @Published var dailyNoteEnabled: Bool { didSet { defaults.set(dailyNoteEnabled, forKey: Key.dailyNoteEnabled) } }
+    /// Path of the folder that holds the daily notes; nil until the user picks one.
+    @Published var dailyNoteFolder: String? { didSet { defaults.set(dailyNoteFolder, forKey: Key.dailyNoteFolder) } }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let storedKeyCode = defaults.object(forKey: Key.hotkey) as? Int
@@ -51,6 +58,8 @@ final class AppSettings: ObservableObject {
         inputDeviceUID = defaults.string(forKey: Key.inputDeviceUID)
         startSoundEnabled = defaults.object(forKey: Key.startSoundEnabled) as? Bool ?? true
         historyEnabled = defaults.object(forKey: Key.historyEnabled) as? Bool ?? true
+        dailyNoteEnabled = defaults.object(forKey: Key.dailyNoteEnabled) as? Bool ?? false
+        dailyNoteFolder = defaults.string(forKey: Key.dailyNoteFolder)
         excludedApps = defaults.data(forKey: Key.excludedApps)
             .flatMap { try? JSONDecoder().decode([ExcludedApp].self, from: $0) } ?? ExcludedApp.defaults
     }

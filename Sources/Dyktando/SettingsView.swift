@@ -97,6 +97,17 @@ struct SettingsView: View {
                         Button("Add App…", action: addExcludedApp)
                     }
                 }
+                Toggle("Also add each dictation to a daily note", isOn: $settings.dailyNoteEnabled)
+                    .disabled(settings.dailyNoteFolder == nil)
+                LabeledContent("Daily notes folder") {
+                    HStack {
+                        Text(dailyNoteFolderName).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                        Button("Choose…", action: chooseDailyNoteFolder)
+                    }
+                }
+                Text("Writes a Markdown file per day (2026-12-06.md), for example into an Obsidian vault. These notes are plain text, not encrypted. Excluded apps and Off the Record apply.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
 
             Section("General") {
@@ -115,6 +126,21 @@ struct SettingsView: View {
     private func saveKey() {
         apiKey.save(keyDraft)
         keyDraft = ""
+    }
+
+    private var dailyNoteFolderName: String {
+        settings.dailyNoteFolder.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? "Not chosen"
+    }
+
+    private func chooseDailyNoteFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Choose"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        settings.dailyNoteFolder = url.path
     }
 
     private func addExcludedApp() {

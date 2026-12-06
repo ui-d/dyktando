@@ -38,6 +38,7 @@ final class DictationController {
     private let silenceGate = SilenceGate()
     /// Nil when the archive key could not be read; nothing is archived then.
     private let history: HistoryStore?
+    private let dailyNotes = DailyNoteWriter()
     private let dictionaryFile = TermListFile.dictionary
     private let blocklistFile = TermListFile.blocklist
     /// Starting and stopping the audio engine can take hundreds of milliseconds (longer with
@@ -256,7 +257,7 @@ final class DictationController {
         // Read the frontmost app once, and check it before reading the window title, so an
         // excluded app is never queried and the policy and the entry describe the same app.
         let frontApp = NSWorkspace.shared.frontmostApplication
-        if let history, policy.shouldArchive(bundleID: frontApp?.bundleIdentifier) {
+        if policy.shouldArchive(bundleID: frontApp?.bundleIdentifier) {
             // Read right after the paste: late enough not to delay the text, early enough that
             // the window that received it still has focus.
             let entry = HistoryEntry(
@@ -266,11 +267,24 @@ final class DictationController {
                 timings: timings,
                 context: frontApp.map(FocusContext.capture)
             )
-            Task {
-                do {
-                    try await history.append(entry)
-                } catch {
-                    Log.pipeline.error("Could not write history: \(error.localizedDescription, privacy: .public)")
+            if let history {
+                Task {
+                    do {
+                        try await history.append(entry)
+                    } catch {
+                        Log.pipeline.error("Could not write history: \(error.localizedDescription, privacy: .public)")
+                    }
+                }
+            }
+            // The daily note follows the same rules as the archive: nothing off the record or
+            // from an excluded app ever reaches it.
+            if settings.dailyNoteEnabled, let folder = settings.dailyNoteFolder {
+                Task { [dailyNotes] in
+                    do {
+                        try await dailyNotes.append(entry, toFolder: URL(fileURLWithPath: folder, isDirectory: true))
+                    } catch {
+                        Log.pipeline.error("Could not write the daily note: \(error.localizedDescription, privacy: .public)")
+                    }
                 }
             }
         }

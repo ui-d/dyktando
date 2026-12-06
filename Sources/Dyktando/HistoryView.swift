@@ -1,6 +1,7 @@
 import AppKit
 import DyktandoCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct HistoryView: View {
     @ObservedObject var model: HistoryModel
@@ -47,6 +48,9 @@ struct HistoryView: View {
                     Text(error).font(.callout).foregroundStyle(.red).lineLimit(1)
                 }
                 Spacer()
+                Button("Export…", action: export)
+                    .disabled(model.results.isEmpty)
+                    .help("Save the listed dictations as a Markdown file")
                 Button("Delete All…", role: .destructive) { confirmingDeleteAll = true }
                     .disabled(model.total == 0)
                 Button("Reload", action: model.reload)
@@ -63,6 +67,17 @@ struct HistoryView: View {
         } message: {
             Text("This cannot be undone.")
         }
+    }
+}
+
+extension HistoryView {
+    private func export() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+        panel.nameFieldStringValue = "Dyktando \(MarkdownExport.dayName(for: Date())).md"
+        panel.message = "The exported file is plain text, not encrypted."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        model.export(to: url)
     }
 }
 

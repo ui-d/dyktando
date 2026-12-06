@@ -43,6 +43,13 @@ Three ways to keep something out of the archive:
 
 In all three cases dictation itself works as usual.
 
+### Export and daily notes
+
+- **Export…** in the History window saves the dictations currently listed as one Markdown file, grouped by day. Filter first to export a single app or period.
+- **Daily notes.** In Settings, choose a folder and turn on "Also add each dictation to a daily note". Each dictation is then appended to that day's file (`2026-12-06.md`) under a "Dictations" heading. Point it at your Obsidian daily notes folder to have dictations land in your vault. An existing note is only ever added to, at the end of the file.
+
+Exported files and daily notes are plain text, not encrypted. Excluded apps and Off the Record apply to daily notes too.
+
 Two limits to know about. Apps are excluded by their identity, so a password manager used inside a browser is not covered; use Off the Record there. And entries saved by versions before 0.6 were plaintext: they are encrypted on first launch, but older backups of the file (for example in Time Machine) still hold the plaintext.
 
 The window title is read through the Accessibility permission the app already has. Dyktando does not read the window's contents or the page address.
@@ -144,6 +151,7 @@ To sign with a different identity, set `DYKTANDO_SIGN_IDENTITY` to its name befo
 | Launch at login | Starts Dyktando when you log in |
 | History | Saves every dictation, with its app and window title, in an encrypted local file |
 | Never save dictations in | Apps whose dictations are kept out of the archive |
+| Daily note | Also appends each dictation to a plain Markdown note for the day, in a folder you choose |
 
 ## Your files
 

@@ -38,6 +38,17 @@ final class HistoryModel: ObservableObject {
         }
     }
 
+    /// Writes the dictations currently listed to a Markdown file.
+    func export(to url: URL) {
+        let document = MarkdownExport.document(entries: results.map(\.entry))
+        do {
+            try document.write(to: url, atomically: true, encoding: .utf8)
+            lastError = nil
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
     func delete(_ item: ArchivedEntry) {
         change { try await $0.remove(item) }
     }
