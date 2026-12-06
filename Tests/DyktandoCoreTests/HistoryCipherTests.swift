@@ -82,6 +82,15 @@ private final class MemorySecretStore: SecretStore, @unchecked Sendable {
         #expect(store.saveCount == 0)
     }
 
+    @Test func readingAnExistingKeyNeverCreatesOne() throws {
+        let empty = MemorySecretStore()
+        #expect(throws: HistoryKeyError.missing) { try HistoryKey.existing(in: empty) }
+        #expect(empty.saveCount == 0)
+        let store = MemorySecretStore()
+        let created = try HistoryKey.loadOrCreate(in: store)
+        #expect(try HistoryKey.existing(in: store) == created)
+    }
+
     @Test func refusesToReplaceAMalformedKey() {
         let store = MemorySecretStore(secret: "not a key")
         #expect(throws: HistoryKeyError.malformed) { try HistoryKey.loadOrCreate(in: store) }

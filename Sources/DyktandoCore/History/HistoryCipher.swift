@@ -36,12 +36,15 @@ public struct HistoryCipher: Sendable {
 
 public enum HistoryKeyError: Error, LocalizedError, Equatable {
     case malformed
+    case missing
     case missingForExistingArchive
 
     public var errorDescription: String? {
         switch self {
         case .malformed:
             "The history key in Keychain is not a valid key."
+        case .missing:
+            "There is no history key in Keychain yet. Open Dyktando once to create it."
         case .missingForExistingArchive:
             "The history key is missing from Keychain, so the existing history cannot be read. "
                 + "Restore the key, or move history.jsonl away to start a new history."
@@ -52,6 +55,15 @@ public enum HistoryKeyError: Error, LocalizedError, Equatable {
 /// The archive's encryption key, kept in Keychain.
 public enum HistoryKey {
     private static let byteCount = 32
+
+    /// The key that already exists. Never creates one: only the app does that.
+    public static func existing(in store: any SecretStore) throws -> SymmetricKey {
+        guard let stored = try store.load() else { throw HistoryKeyError.missing }
+        guard let data = Data(base64Encoded: stored), data.count == byteCount else {
+            throw HistoryKeyError.malformed
+        }
+        return SymmetricKey(data: data)
+    }
 
     /// Returns the stored key, creating one only when Keychain confirms none exists and no
     /// encrypted archive depends on a lost one. Any other Keychain failure is thrown: replacing

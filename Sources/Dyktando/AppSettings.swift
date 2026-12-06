@@ -46,6 +46,9 @@ final class AppSettings: ObservableObject {
     /// Path of the folder that holds the daily notes; nil until the user picks one.
     @Published var dailyNoteFolder: String? { didSet { defaults.set(dailyNoteFolder, forKey: Key.dailyNoteFolder) } }
 
+    /// Lets the dyktando-history tool (and AI agents through it) read the archive. Off by default.
+    @Published var agentAccessEnabled: Bool { didSet { defaults.set(agentAccessEnabled, forKey: AgentAccess.defaultsKey) } }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let storedKeyCode = defaults.object(forKey: Key.hotkey) as? Int
@@ -58,6 +61,7 @@ final class AppSettings: ObservableObject {
         inputDeviceUID = defaults.string(forKey: Key.inputDeviceUID)
         startSoundEnabled = defaults.object(forKey: Key.startSoundEnabled) as? Bool ?? true
         historyEnabled = defaults.object(forKey: Key.historyEnabled) as? Bool ?? true
+        agentAccessEnabled = defaults.bool(forKey: AgentAccess.defaultsKey)
         dailyNoteEnabled = defaults.object(forKey: Key.dailyNoteEnabled) as? Bool ?? false
         dailyNoteFolder = defaults.string(forKey: Key.dailyNoteFolder)
         excludedApps = defaults.data(forKey: Key.excludedApps)

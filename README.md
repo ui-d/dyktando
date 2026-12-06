@@ -54,6 +54,34 @@ Two limits to know about. Apps are excluded by their identity, so a password man
 
 The window title is read through the Accessibility permission the app already has. Dyktando does not read the window's contents or the page address.
 
+## AI agents
+
+Dyktando can let an AI agent, such as Claude Code, search what you dictated: "what did I tell the team about the release yesterday?", or "find the prompt I dictated for the login bug". It is off by default.
+
+1. In Settings → AI agents, turn on **Let AI agents search History**.
+2. Press **Copy Command for Claude Code** and run the copied command in a terminal. It registers the `dyktando-history` tool, which ships inside the app, as an MCP server.
+3. Run the check below once. macOS asks whether `dyktando-history` may use the history key in your Keychain; choose **Always Allow**, so the agent is not left waiting on that prompt later.
+
+```bash
+/Applications/Dyktando.app/Contents/MacOS/dyktando-history check
+```
+
+The agent gets two read-only tools: `search_dictations` (by text, app and date) and `list_apps`. It cannot change or delete anything.
+
+The same tool works in a terminal:
+
+```bash
+/Applications/Dyktando.app/Contents/MacOS/dyktando-history search release notes --app Slack --from 2026-12-01
+```
+
+What to know before turning it on:
+
+- **What an agent reads leaves your Mac.** The tool runs locally, but the dictations it returns become part of the agent's conversation and are sent to that agent's provider.
+- **Every search is logged** in `agent-access.log` (what was asked and how many results came back, not the text). Open it from Settings.
+- **The switch is a convenience, the Keychain is the lock.** Any program running as you could flip the switch or edit the log, but only programs you approved in the Keychain prompt can decrypt the history.
+- **An agent can read everything, a page at a time.** Each search returns at most 200 dictations, but nothing stops an agent from searching again.
+- Dictations made off the record or in excluded apps were never saved, so no agent can find them.
+
 ## Privacy
 
 <p align="center">
@@ -151,6 +179,7 @@ To sign with a different identity, set `DYKTANDO_SIGN_IDENTITY` to its name befo
 | Launch at login | Starts Dyktando when you log in |
 | History | Saves every dictation, with its app and window title, in an encrypted local file |
 | Never save dictations in | Apps whose dictations are kept out of the archive |
+| Let AI agents search History | Allows the bundled `dyktando-history` tool to read the archive |
 | Daily note | Also appends each dictation to a plain Markdown note for the day, in a folder you choose |
 
 ## Your files
@@ -161,6 +190,7 @@ Everything lives in `~/Library/Application Support/Dyktando/`:
 |---|---|
 | `dictionary.txt` | Terms to spell exactly, one per line. Open it from Settings. |
 | `blocklist.txt` | Phrases Whisper tends to invent, one per line. |
+| `agent-access.log` | One line per search made by an agent or the command-line tool. |
 | `history.jsonl` | Every dictation with its time, app, window title, raw and cleaned text, and timings. One encrypted entry per line; read it in the History window. |
 | `models/` | The downloaded speech model. |
 
@@ -207,6 +237,7 @@ swift test
 |---|---|
 | `DyktandoCore` | Recording, transcription, filters, cleanup client, pasteboard, history. Unit-tested. |
 | `Dyktando` | The menu bar app: hotkey monitor, status item, recording pill, settings, onboarding. |
+| `dyktando-history` | The command-line tool and MCP server that reads the archive. Bundled into the app. |
 | `dyktando-spike` | A command-line tool that records a few seconds and prints the transcript and latency. |
 
 The only dependency is [argmax-oss-swift](https://github.com/argmaxinc/argmax-oss-swift) (WhisperKit). Ideas that are not built yet are in [LATER.md](LATER.md).

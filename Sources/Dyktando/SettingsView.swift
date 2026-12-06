@@ -110,6 +110,20 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section("AI agents") {
+                Toggle("Let AI agents search History", isOn: $settings.agentAccessEnabled)
+                Text("Allows the \(AgentAccess.toolName) tool inside Dyktando to read your history when an agent you connected asks. It can only read. What an agent reads is sent to that agent's provider. Every search is logged.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                HStack {
+                    Button("Copy Command for Claude Code") {
+                        _ = SystemPasteboard().write(string: "claude mcp add dyktando -- \"\(agentToolPath)\" mcp")
+                    }
+                    Button("Open Access Log") { NSWorkspace.shared.open(AgentAccessLog.defaultURL) }
+                        .disabled(!FileManager.default.fileExists(atPath: AgentAccessLog.defaultURL.path))
+                }
+            }
+
             Section("General") {
                 Toggle("Launch at login", isOn: Binding(get: { loginItem.isEnabled }, set: loginItem.setEnabled))
                 if let error = loginItem.lastError {
@@ -126,6 +140,11 @@ struct SettingsView: View {
     private func saveKey() {
         apiKey.save(keyDraft)
         keyDraft = ""
+    }
+
+    /// The tool ships next to the app's own executable.
+    private var agentToolPath: String {
+        Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/\(AgentAccess.toolName)").path
     }
 
     private var dailyNoteFolderName: String {

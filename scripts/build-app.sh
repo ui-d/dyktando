@@ -7,6 +7,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="Dyktando"
+# The command-line tool and MCP server that reads the dictation archive; ships inside the app.
+TOOL_NAME="dyktando-history"
+TOOL_IDENTIFIER="work.letdawid.dyktando.history"
 BUNDLE="$ROOT/build/$APP_NAME.app"
 INSTALL_PATH="/Applications/$APP_NAME.app"
 IDENTITY_NAME="${DYKTANDO_SIGN_IDENTITY:-Apple Development}"
@@ -25,19 +28,32 @@ fi
 
 cd "$ROOT"
 swift build -c release --product "$APP_NAME"
-BINARY="$(swift build -c release --show-bin-path)/$APP_NAME"
+swift build -c release --product "$TOOL_NAME"
+BIN_DIR="$(swift build -c release --show-bin-path)"
+BINARY="$BIN_DIR/$APP_NAME"
 
 rm -rf "$BUNDLE"
 mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
 cp "$BINARY" "$BUNDLE/Contents/MacOS/$APP_NAME"
+cp "$BIN_DIR/$TOOL_NAME" "$BUNDLE/Contents/MacOS/$TOOL_NAME"
 cp "$ROOT/Resources/Info.plist" "$BUNDLE/Contents/Info.plist"
+
+# Nested code is signed first. The fixed identifier keeps the tool's Keychain approval valid
+# across rebuilds.
+codesign --force --options runtime --timestamp=none \
+    --identifier "$TOOL_IDENTIFIER" \
+    --sign "$IDENTITY_HASH" "$BUNDLE/Contents/MacOS/$TOOL_NAME"
 
 codesign --force --options runtime --timestamp=none \
     --entitlements "$ROOT/Resources/$APP_NAME.entitlements" \
     --sign "$IDENTITY_HASH" "$BUNDLE"
-codesign --verify --strict "$BUNDLE"
+codesign --verify --deep --strict "$BUNDLE"
 echo "Signed: $BUNDLE"
 codesign -dv "$BUNDLE" 2>&1 | grep -E '^(Identifier|TeamIdentifier)='
+if ! codesign -dv "$BUNDLE/Contents/MacOS/$TOOL_NAME" 2>&1 | grep -qx "Identifier=$TOOL_IDENTIFIER"; then
+    echo "error: $TOOL_NAME was not signed as $TOOL_IDENTIFIER." >&2
+    exit 1
+fi
 
 if [[ "$INSTALL" -eq 1 ]]; then
     if pgrep -x "$APP_NAME" >/dev/null; then
@@ -47,6 +63,6 @@ if [[ "$INSTALL" -eq 1 ]]; then
     fi
     rm -rf "$INSTALL_PATH"
     ditto "$BUNDLE" "$INSTALL_PATH"
-    codesign --verify --strict "$INSTALL_PATH"
+    codesign --verify --deep --strict "$INSTALL_PATH"
     echo "Installed: $INSTALL_PATH"
 fi

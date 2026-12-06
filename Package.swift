@@ -8,6 +8,7 @@ let package = Package(
         .library(name: "DyktandoCore", targets: ["DyktandoCore"]),
         .executable(name: "Dyktando", targets: ["Dyktando"]),
         .executable(name: "dyktando-spike", targets: ["dyktando-spike"]),
+        .executable(name: "dyktando-history", targets: ["dyktando-history"]),
     ],
     dependencies: [
         .package(url: "https://github.com/argmaxinc/argmax-oss-swift.git", from: "1.0.0"),
@@ -25,6 +26,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "dyktando-spike",
+            dependencies: ["DyktandoCore"]
+        ),
+        .executableTarget(
+            name: "dyktando-history",
             dependencies: ["DyktandoCore"]
         ),
         .testTarget(
