@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dyktando: dictation for your Mac that keeps what you say</title>
+<meta name="description" content="Free, open-source push-to-talk dictation for macOS. Speech is recognised on your Mac, and every dictation is kept in an encrypted archive you and your AI agents can search.">
+<meta property="og:title" content="Dyktando: dictation for your Mac that keeps what you say">
+<meta property="og:description" content="Free and open source. Recognised on your Mac. Kept in an encrypted archive you and your AI agents can search.">
+<meta property="og:type" content="website">
+<style>
+/* The page is a ruled school notebook: "dyktando" is the Polish word for a spelling dictation.
+   Everything sits on a 2rem line grid, with the red margin line running down the left. */
+:root {
+    --paper: #f6f8fc;
+    --rule: #cfdbee;
+    --ink: #1a2a6c;
+    --ink-soft: #4a5a94;
+    --red: #cf3f36;
+    --marker: #ffe680;
+    --card: #ffffff;
+    --line: 2rem;
+    --margin: clamp(1.25rem, 9vw, 8rem);
+    --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+    --sans: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { font-size: 112.5%; scroll-behavior: smooth; }
+body {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--serif);
+    line-height: var(--line);
+    background-color: var(--paper);
+    background-image:
+        linear-gradient(to right, transparent calc(var(--margin) - 2px), var(--red) calc(var(--margin) - 2px), var(--red) var(--margin), transparent var(--margin)),
+        repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line));
+    background-position: 0 0, 0 1.5rem;
+}
+main, header, footer {
+    padding-left: calc(var(--margin) + clamp(1rem, 3vw, 2.5rem));
+    padding-right: clamp(1rem, 5vw, 4rem);
+    max-width: calc(var(--margin) + 52rem);
+}
+header { padding-top: var(--line); display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: calc(var(--line) * 3); }
+.brand { display: flex; align-items: center; gap: 0.6rem; font-family: var(--sans); font-weight: 700; font-size: 1.1rem; color: var(--ink); text-decoration: none; }
+.brand svg { width: 1.6rem; height: 1.6rem; }
+header nav a { font-family: var(--sans); font-size: 0.9rem; margin-left: 1.25rem; }
+a { color: var(--ink); text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+a:hover { background: var(--marker); }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 4px; }
+
+h1, h2, h3, p, ul, ol, pre, figure { margin: 0; }
+h1 { font-size: clamp(2.4rem, 6.2vw, 4.2rem); line-height: calc(var(--line) * 2); font-weight: 700; letter-spacing: -0.02em; margin-top: calc(var(--line) * 2); text-wrap: balance; }
+@media (max-width: 40rem) { h1 { line-height: calc(var(--line) * 1.5); } }
+h2 { font-size: 1.9rem; line-height: calc(var(--line) * 2); font-weight: 700; letter-spacing: -0.01em; margin-top: calc(var(--line) * 3); text-wrap: balance; }
+h3 { font-family: var(--sans); font-size: 1rem; line-height: var(--line); font-weight: 700; margin-top: var(--line); }
+p, li { max-width: 38rem; }
+p + p { margin-top: var(--line); }
+.lead { font-size: 1.25rem; margin-top: var(--line); max-width: 34rem; }
+mark { background: linear-gradient(to bottom, transparent 45%, var(--marker) 45%, var(--marker) 92%, transparent 92%); color: inherit; }
+
+/* A correction in the margin, the way a teacher marks a dictation. */
+.note { font-family: var(--sans); font-size: 0.85rem; line-height: 1.5rem; color: var(--red); max-width: 26rem; margin-top: var(--line); padding-left: 0.9rem; border-left: 2px solid var(--red); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: var(--line); }
+.button { display: inline-flex; align-items: center; height: calc(var(--line) * 1.5); padding: 0 1.25rem; border-radius: 0.75rem; font-family: var(--sans); font-weight: 700; font-size: 0.95rem; text-decoration: none; border: 2px solid var(--ink); }
+.button.primary { background: var(--ink); color: var(--paper); }
+.button.primary:hover { background: #0f1a4a; }
+.button:hover { background: var(--marker); }
+
+/* The demo: hold the key, watch the text arrive and the archive grow. */
+.demo { margin-top: calc(var(--line) * 2); display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+@media (max-width: 46rem) { .demo { grid-template-columns: 1fr; } }
+.keypad { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+.key {
+    width: 7.5rem; height: 7.5rem; border-radius: 1.4rem; border: 2px solid var(--ink); background: var(--card); color: var(--ink);
+    font-family: var(--sans); font-weight: 700; font-size: 1.6rem; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none;
+    box-shadow: 0 0.45rem 0 var(--ink); transition: transform 60ms, box-shadow 60ms; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 0.8rem 1rem;
+}
+.key small { font-size: 0.75rem; font-weight: 600; color: var(--ink-soft); }
+.key[data-state="recording"] { transform: translateY(0.35rem); box-shadow: 0 0.1rem 0 var(--ink); border-color: var(--red); color: var(--red); }
+.key-help { font-family: var(--sans); font-size: 0.85rem; line-height: 1.5rem; color: var(--ink-soft); min-height: 3rem; }
+.pill { display: inline-flex; align-items: center; gap: 0.2rem; height: 2rem; padding: 0 0.9rem; border-radius: 1rem; background: var(--ink); visibility: hidden; }
+.pill[data-on] { visibility: visible; }
+.pill i { display: block; width: 0.22rem; height: 0.3rem; border-radius: 0.2rem; background: var(--paper); }
+.pill[data-on="recording"] i { background: #ff8a80; animation: level 520ms ease-in-out infinite alternate; }
+.pill[data-on="recording"] i:nth-child(2n) { animation-duration: 380ms; }
+.pill[data-on="recording"] i:nth-child(3n) { animation-duration: 640ms; }
+.pill[data-on="working"] i { opacity: 0.5; height: 0.6rem; }
+@keyframes level { from { height: 0.25rem; } to { height: 1.25rem; } }
+
+.windows { display: grid; gap: 1rem; }
+.window { background: var(--card); border: 2px solid var(--ink); border-radius: 0.9rem; overflow: hidden; }
+.window header { all: unset; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.9rem; height: var(--line); border-bottom: 2px solid var(--ink); font-family: var(--sans); font-size: 0.8rem; font-weight: 700; }
+.window header span { margin-left: auto; font-weight: 500; color: var(--ink-soft); }
+.compose { min-height: calc(var(--line) * 3); padding: 0.5rem 0.9rem; font-family: var(--sans); font-size: 0.95rem; line-height: 1.6rem; }
+.compose:empty::before { content: "Your cursor is here."; color: var(--ink-soft); }
+.caret::after { content: ""; display: inline-block; width: 2px; height: 1.1em; background: var(--red); vertical-align: text-bottom; margin-left: 1px; }
+.history { list-style: none; padding: 0; margin: 0; font-family: var(--sans); font-size: 0.82rem; line-height: 1.4rem; }
+.history li { padding: 0.45rem 0.9rem; border-top: 1px solid var(--rule); max-width: none; }
+.history li:first-child { border-top: 0; }
+.history .where { color: var(--ink-soft); display: block; }
+.history .empty { color: var(--ink-soft); }
+.history li.new { background: var(--marker); transition: background 1.2s ease-out; }
+
+ol.steps { list-style: none; padding: 0; margin-top: var(--line); counter-reset: step; }
+ol.steps li { counter-increment: step; position: relative; padding-left: 2.4rem; }
+ol.steps li::before { content: counter(step); position: absolute; left: 0; top: 0.2rem; width: 1.6rem; height: 1.6rem; line-height: 1.6rem; text-align: center; border-radius: 50%; border: 2px solid var(--red); color: var(--red); font-family: var(--sans); font-weight: 700; font-size: 0.85rem; }
+ul.plain { list-style: none; padding: 0; margin-top: var(--line); }
+ul.plain li { padding-left: 1.4rem; position: relative; }
+ul.plain li::before { content: ""; position: absolute; left: 0; top: 0.85rem; width: 0.7rem; height: 2px; background: var(--red); }
+
+.ask { margin-top: var(--line); background: var(--card); border: 2px solid var(--ink); border-radius: 0.9rem; padding: var(--line) 1.2rem; max-width: 40rem; font-family: var(--sans); font-size: 0.95rem; line-height: var(--line); }
+.ask .you { font-weight: 700; }
+.ask .agent { color: var(--ink-soft); margin-top: 0; }
+pre { margin-top: var(--line); background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 0.8rem; line-height: var(--line); padding: 0 1.1rem; border-radius: 0.75rem; overflow-x: auto; max-width: 44rem; }
+code { font-family: var(--mono); font-size: 0.88em; }
+
+table { margin-top: var(--line); border-collapse: collapse; font-family: var(--sans); font-size: 0.92rem; line-height: var(--line); max-width: 40rem; width: 100%; }
+th, td { text-align: left; padding: 0 1rem 0 0; vertical-align: top; font-weight: 500; }
+th { font-weight: 700; white-space: nowrap; padding-right: 1.75rem; }
+@media (max-width: 40rem) { th, td { display: block; white-space: normal; } td { padding-bottom: var(--line); } }
+td.struck { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+
+footer { margin-top: calc(var(--line) * 4); padding-bottom: calc(var(--line) * 2); font-family: var(--sans); font-size: 0.85rem; color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .pill i, .key, .history li.new { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header>
+    <a class="brand" href="#top" aria-label="Dyktando">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><rect x="3" y="4" width="4" height="24" rx="2"/><rect x="9" y="4" width="4" height="24" rx="2"/><rect x="15" y="6" width="4" height="20" rx="2"/><rect x="21" y="9" width="4" height="14" rx="2"/><rect x="27" y="13" width="3" height="6" rx="1.5"/></g></svg>
+        Dyktando
+    </a>
+    <nav>
+        <a href="#build">Build it</a>
+        <a href="https://github.com/ui-d/dyktando">GitHub</a>
+    </nav>
+</header>
+
+<main id="top">
+
+<h1>Dictation for your Mac that keeps what you say.</h1>
+<p class="lead">Hold a key, speak, release. The text lands where your cursor is. Speech is recognised on your Mac, and every dictation goes into an encrypted archive that you, and the AI agents you allow, can search later.</p>
+<p class="lead">It is free and open source. There is no account and no subscription.</p>
+
+<div class="actions">
+    <a class="button primary" href="https://github.com/ui-d/dyktando">Get it on GitHub</a>
+    <a class="button" href="https://github.com/ui-d/dyktando/blob/main/docs/BUILD_PROMPT.md">Read the prompt that built it</a>
+</div>
+
+<section class="demo" aria-label="Try it">
+    <div class="keypad">
+        <button class="key" id="key" type="button" aria-describedby="key-help"><small>hold</small>fn</button>
+        <span class="pill" id="pill" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <p class="key-help" id="key-help" aria-live="polite">Hold this key for a moment, then let go. This page only acts it out; it does not use your microphone.</p>
+    </div>
+    <div class="windows">
+        <div class="window">
+            <header>Slack <span id="compose-title">#release</span></header>
+            <div class="compose" id="compose" aria-live="polite"></div>
+        </div>
+        <div class="window">
+            <header>Dyktando History <span id="history-count">0 dictations</span></header>
+            <ul class="history" id="history"><li class="empty">Nothing saved yet. Hold the key.</li></ul>
+        </div>
+    </div>
+</section>
+
+<h2>Everything you say all day passes through one app</h2>
+<p>If you dictate your emails, your messages, and your prompts, your dictation app hears more of your working day than anything else on your Mac. Most apps paste the text and forget it, or keep it on their servers.</p>
+<p>Dyktando keeps it for you. Each dictation is saved with the time, the app, and the title of the window it went into, so <mark>"what did I tell the team about the release?"</mark> has an answer.</p>
+<ul class="plain">
+    <li>Search by words, app, and date in the History window.</li>
+    <li>Export what you find as Markdown, or have each dictation added to a daily note in your Obsidian vault.</li>
+    <li>Exclude apps such as your password manager, go off the record from the menu, or delete entries.</li>
+    <li>The archive is one encrypted file on your Mac. The key is in your Keychain.</li>
+</ul>
+
+<h2>Let your AI agent look things up</h2>
+<p>Dyktando ships with a small tool that lets an agent such as Claude Code search the archive. It is off until you turn it on, it can only read, and every search is written to a log you can open.</p>
+<div class="ask">
+    <p class="you">Find the prompt I dictated yesterday about the login bug.</p>
+    <p class="agent">Searched your dictations: 1 match, yesterday 16:42, in Cursor.</p>
+</div>
+<pre>claude mcp add dyktando -- /Applications/Dyktando.app/Contents/MacOS/dyktando-history mcp</pre>
+<p class="note">What an agent reads becomes part of its conversation and is sent to that agent's provider. Dictations you made off the record or in excluded apps were never saved, so no agent can find them.</p>
+
+<h2>What leaves your Mac</h2>
+<table>
+    <tr><th>Your voice</th><td>Never. It is held in memory, recognised on your Mac, and discarded.</td></tr>
+    <tr><th>Your text</th><td>Only if you turn on cleanup, which sends the transcript to Claude Haiku to fix punctuation and remove "um". Off, nothing is sent.</td></tr>
+    <tr><th>Your archive</th><td>Only what an agent you connected asks for, after you switched that on.</td></tr>
+    <tr><th>Anything else</th><td>Nothing. No account, no telemetry, no sync.</td></tr>
+</table>
+
+<h2>What it costs</h2>
+<table>
+    <tr><th>A dictation subscription</th><td class="struck">about $144 a year</td></tr>
+    <tr><th>Dyktando</th><td>Free. With cleanup on, you pay Anthropic for the text you send, at their API prices.</td></tr>
+</table>
+<p class="note">The price you pay instead is time: there is no download. You build the app yourself, which takes Xcode and a free Apple ID.</p>
+
+<h2>What to expect</h2>
+<p>This is a personal project that one person uses every day on one Mac.</p>
+<ul class="plain">
+    <li>It needs an Apple silicon Mac with macOS 14 or later.</li>
+    <li>On a MacBook Pro M1 Pro, text arrives 1.2 to 1.7 seconds after you release the key, for anything up to 30 seconds of speech. A 46-second dictation took about 4 seconds.</li>
+    <li>It was built for Polish, English, and the two mixed in one sentence. Whisper handles many other languages.</li>
+    <li>The cleanup step has unit tests but has not yet been run against the live API.</li>
+</ul>
+
+<h2 id="build">Build it</h2>
+<p>There are two ways to get it.</p>
+<h3>Build this app</h3>
+<ol class="steps">
+    <li>Clone the repository.</li>
+    <li>Run the build script. It compiles, signs with your Apple Development certificate, and installs the app.</li>
+    <li>Open Dyktando and grant Microphone and Accessibility when it asks.</li>
+</ol>
+<pre>git clone https://github.com/ui-d/dyktando.git
+cd dyktando
+scripts/build-app.sh</pre>
+
+<h3>Or have Claude build you your own</h3>
+<p>The repository includes the prompt this app was built from, with what went wrong along the way written into it. Fill in your languages and your filler words, paste it into Claude Code in an empty folder, and you get a dictation app made for the way you speak.</p>
+<div class="actions">
+    <a class="button primary" href="https://github.com/ui-d/dyktando">Get it on GitHub</a>
+    <a class="button" href="https://github.com/ui-d/dyktando/blob/main/docs/BUILD_PROMPT.md">Read the prompt that built it</a>
+</div>
+
+</main>
+
+<footer>
+    <p>Dyktando is MIT licensed. "Dyktando" is Polish for a spelling dictation at school.</p>
+    <p>This page loads no fonts, scripts, or trackers from anywhere else.</p>
+</footer>
+
+<script>
+(function () {
+    "use strict";
+    var MIN_HOLD_MS = 300;
+    var SAMPLES = [
+        { app: "Slack", title: "#release", text: "The release moves to Thursday. The login fix needs one more day of testing." },
+        { app: "Cursor", title: "auth.ts", text: "Find why the session cookie is dropped after the redirect, and write a test that fails first." },
+        { app: "Mail", title: "Re: Oferta", text: "Dzień dobry, przesyłam poprawiony draft. Deadline zostaje bez zmian, dajcie znać, czy pasuje wam call w piątek." }
+    ];
+    var key = document.getElementById("key");
+    var pill = document.getElementById("pill");
+    var help = document.getElementById("key-help");
+    var compose = document.getElementById("compose");
+    var composeTitle = document.getElementById("compose-title");
+    var composeApp = compose.parentNode.querySelector("header");
+    var history = document.getElementById("history");
+    var count = document.getElementById("history-count");
+    var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var pressedAt = null;
+    var busy = false;
+    var next = 0;
+    var saved = 0;
+
+    function press() {
+        if (busy || pressedAt !== null) { return; }
+        pressedAt = Date.now();
+        key.dataset.state = "recording";
+        pill.dataset.on = "recording";
+        help.textContent = "Recording. Let go when you have finished speaking.";
+    }
+
+    function release() {
+        if (pressedAt === null) { return; }
+        var held = Date.now() - pressedAt;
+        pressedAt = null;
+        delete key.dataset.state;
+        if (held < MIN_HOLD_MS) {
+            delete pill.dataset.on;
+            help.textContent = "Too short. Holds under 0.3 seconds are ignored, so brushing the key does nothing.";
+            return;
+        }
+        busy = true;
+        pill.dataset.on = "working";
+        help.textContent = "Transcribing on your Mac…";
+        setTimeout(paste, reducedMotion ? 0 : 900);
+    }
+
+    function paste() {
+        var sample = SAMPLES[next % SAMPLES.length];
+        next += 1;
+        delete pill.dataset.on;
+        composeApp.firstChild.textContent = sample.app + " ";
+        composeTitle.textContent = sample.title;
+        compose.textContent = sample.text;
+        compose.classList.add("caret");
+        addToHistory(sample);
+        help.textContent = "Pasted, and saved to History. Hold the key again for another.";
+        busy = false;
+    }
+
+    function addToHistory(sample) {
+        var empty = history.querySelector(".empty");
+        if (empty) { history.removeChild(empty); }
+        var item = document.createElement("li");
+        var where = document.createElement("span");
+        where.className = "where";
+        var time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        where.textContent = time + ", " + sample.app + ", " + sample.title;
+        item.appendChild(where);
+        item.appendChild(document.createTextNode(sample.text));
+        item.className = "new";
+        history.insertBefore(item, history.firstChild);
+        while (history.children.length > 3) { history.removeChild(history.lastChild); }
+        saved += 1;
+        count.textContent = saved + (saved === 1 ? " dictation" : " dictations");
+        setTimeout(function () { item.className = ""; }, 60);
+    }
+
+    key.addEventListener("pointerdown", function (event) {
+        key.setPointerCapture(event.pointerId);
+        press();
+    });
+    key.addEventListener("pointerup", release);
+    key.addEventListener("pointercancel", release);
+    key.addEventListener("keydown", function (event) {
+        if ((event.key === " " || event.key === "Enter") && !event.repeat) { event.preventDefault(); press(); }
+    });
+    key.addEventListener("keyup", function (event) {
+        if (event.key === " " || event.key === "Enter") { event.preventDefault(); release(); }
+    });
+    key.addEventListener("blur", release);
+    key.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+})();
+</script>
+</body>
+</html>
