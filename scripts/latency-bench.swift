@@ -31,6 +31,8 @@ final class Stopwatch: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
     private static let settleDelay: TimeInterval = 1.0
     /// A release with no text after this long is not a dictation.
     private static let giveUpDelay: TimeInterval = 20
+    /// How often the keyboard state is read; also the precision of the measurement.
+    private static let pollInterval: TimeInterval = 0.002
     private static let watchedModifiers: NSEvent.ModifierFlags = [.function, .option, .command, .control, .shift]
 
     private let label: String
@@ -45,6 +47,7 @@ final class Stopwatch: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
     private var lastTextAt: TimeInterval?
     private var settleTimer: Timer?
     private var clearing = false
+    private var summarised = false
     private var trials: [Trial] = []
 
     init(label: String, csvURL: URL) {
@@ -78,21 +81,26 @@ final class Stopwatch: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         window.makeFirstResponder(textView)
         NSApp.activate(ignoringOtherApps: true)
 
-        NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            self?.modifiersChanged(event)
-            return event
+        // Poll the keyboard state instead of listening for events: it works whichever app has
+        // focus, and is not affected by another app handling the key first.
+        let timer = Timer(timeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.pollModifiers() }
         }
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     /// A modifier was released when the new set is missing one that was held.
-    private func modifiersChanged(_ event: NSEvent) {
-        let now = event.modifierFlags.intersection(Self.watchedModifiers)
+    private func pollModifiers() {
+        let state = CGEventSource.flagsState(.combinedSessionState)
+        let now = NSEvent.ModifierFlags(rawValue: UInt(state.rawValue)).intersection(Self.watchedModifiers)
         let released = !heldModifiers.subtracting(now).isEmpty
         heldModifiers = now
         // Once text has started arriving, later releases are the app's own paste keystroke.
         guard released, firstTextAt == nil else { return }
-        releasedAt = event.timestamp
-        status.stringValue = "Released. Waiting for text…"
+        releasedAt = ProcessInfo.processInfo.systemUptime
+        status.stringValue = window.isKeyWindow
+            ? "Released. Waiting for text…"
+            : "Released, but this window is not in front: click in the text box, then dictate again."
     }
 
     func textDidChange(_ notification: Notification) {
@@ -100,6 +108,7 @@ final class Stopwatch: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         let now = ProcessInfo.processInfo.systemUptime
         guard let releasedAt, now - releasedAt < Self.giveUpDelay else {
             status.stringValue = "Text arrived without a key release first; not counted."
+            print("Text arrived without a key release first; not counted.")
             clear()
             return
         }
@@ -151,6 +160,8 @@ final class Stopwatch: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
     }
 
     func windowWillClose(_ notification: Notification) {
+        guard !summarised else { return }
+        summarised = true
         let times = trials.map(\.lastText)
         if times.isEmpty {
             print("\(label): no dictations measured.")
