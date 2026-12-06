@@ -50,7 +50,9 @@ codesign --force --options runtime --timestamp=none \
 codesign --verify --deep --strict "$BUNDLE"
 echo "Signed: $BUNDLE"
 codesign -dv "$BUNDLE" 2>&1 | grep -E '^(Identifier|TeamIdentifier)='
-if ! codesign -dv "$BUNDLE/Contents/MacOS/$TOOL_NAME" 2>&1 | grep -qx "Identifier=$TOOL_IDENTIFIER"; then
+# Read the output first: piping codesign straight into `grep -q` fails under pipefail.
+TOOL_SIGNATURE="$(codesign -dv "$BUNDLE/Contents/MacOS/$TOOL_NAME" 2>&1)"
+if ! grep -qx "Identifier=$TOOL_IDENTIFIER" <<<"$TOOL_SIGNATURE"; then
     echo "error: $TOOL_NAME was not signed as $TOOL_IDENTIFIER." >&2
     exit 1
 fi
