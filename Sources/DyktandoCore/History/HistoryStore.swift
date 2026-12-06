@@ -1,66 +1,61 @@
 import Foundation
 
-/// One dictation as stored in history.jsonl.
-public struct HistoryEntry: Equatable, Codable, Sendable {
-    public let date: Date
-    public let rawText: String
-    /// Nil when cleanup was off or fell back to the raw transcript.
-    public let cleanedText: String?
-    public let timings: StageTimings
-
-    public init(date: Date, rawText: String, cleanedText: String?, timings: StageTimings) {
-        self.date = date
-        self.rawText = rawText
-        self.cleanedText = cleanedText
-        self.timings = timings
-    }
-}
-
-/// Appends dictations to a local JSONL file (one JSON object per line), keeping the newest `limit`.
+/// The dictation archive: a local JSONL file (one JSON object per line) that is only ever appended to.
 public actor HistoryStore {
-    public static let defaultLimit = 200
-
     public static var defaultURL: URL {
         AppPaths.supportDirectory.appendingPathComponent("history.jsonl")
     }
 
     private let url: URL
-    private let limit: Int
 
-    public init(url: URL = HistoryStore.defaultURL, limit: Int = HistoryStore.defaultLimit) {
+    public init(url: URL = HistoryStore.defaultURL) {
         self.url = url
-        self.limit = limit
     }
 
-    private static var encoder: JSONEncoder {
+    private static let newline = UInt8(ascii: "\n")
+
+    private let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         return encoder
-    }
+    }()
 
-    private static var decoder: JSONDecoder {
+    private let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return decoder
-    }
+    }()
 
     public func append(_ entry: HistoryEntry) throws {
-        let line = String(decoding: try Self.encoder.encode(entry), as: UTF8.self)
-        let kept = (existingLines() + [line]).suffix(limit)
-        try AppPaths.ensureDirectory(url.deletingLastPathComponent())
-        try (kept.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
-        // Dictations can be private: readable by the owner only.
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        let line = try encoder.encode(entry) + Data([Self.newline])
+        let manager = FileManager.default
+        if !manager.fileExists(atPath: url.path) {
+            try AppPaths.ensureDirectory(url.deletingLastPathComponent())
+            // Dictations can be private: readable by the owner only.
+            guard manager.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
+                throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: url.path])
+            }
+        }
+        let handle = try FileHandle(forUpdating: url)
+        defer { try? handle.close() }
+        let end = try handle.seekToEnd()
+        // An interrupted write can leave a line without its newline; never append onto it.
+        if end > 0 {
+            try handle.seek(toOffset: end - 1)
+            let endsWithNewline = try handle.read(upToCount: 1) == Data([Self.newline])
+            try handle.seekToEnd()
+            if !endsWithNewline { try handle.write(contentsOf: Data([Self.newline])) }
+        }
+        try handle.write(contentsOf: line)
     }
 
     /// Entries oldest first. Lines that cannot be decoded are skipped.
     public func entries() -> [HistoryEntry] {
-        existingLines().compactMap { try? Self.decoder.decode(HistoryEntry.self, from: Data($0.utf8)) }
-    }
-
-    private func existingLines() -> [String] {
-        guard let contents = try? String(contentsOf: url, encoding: .utf8) else { return [] }
-        return contents.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
+        // Split on bytes, not characters, so one damaged line cannot hide the rest of the file.
+        guard let contents = try? Data(contentsOf: url) else { return [] }
+        return contents
+            .split(separator: Self.newline, omittingEmptySubsequences: true)
+            .compactMap { try? decoder.decode(HistoryEntry.self, from: Data($0)) }
     }
 }

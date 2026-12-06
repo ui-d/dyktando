@@ -34,7 +34,7 @@ final class DictationController {
     private let inserter = PasteboardInserter(pasteboard: SystemPasteboard(), keystroke: SystemPasteKeystroke())
     private let cleanupClient = CleanupClient()
     private let silenceGate = SilenceGate()
-    private let history = HistoryStore()
+    private let history: HistoryStore
     private let dictionaryFile = TermListFile.dictionary
     private let blocklistFile = TermListFile.blocklist
     /// Starting and stopping the audio engine can take hundreds of milliseconds (longer with
@@ -44,9 +44,10 @@ final class DictationController {
     private var hotkeyState: HotkeyStateMachine.State = .idle
     private var isCapturing = false
 
-    init(settings: AppSettings, apiKey: APIKeyModel) {
+    init(settings: AppSettings, apiKey: APIKeyModel, history: HistoryStore) {
         self.settings = settings
         self.apiKey = apiKey
+        self.history = history
         for file in [dictionaryFile, blocklistFile] {
             do {
                 try file.createIfMissing()
@@ -245,7 +246,15 @@ final class DictationController {
         )
         Log.pipeline.notice("Dictation: \(timings.summary, privacy: .public)")
         if settings.historyEnabled {
-            let entry = HistoryEntry(date: Date(), rawText: raw, cleanedText: cleanedText, timings: timings)
+            // Read right after the paste: late enough not to delay the text, early enough that
+            // the window that received it still has focus.
+            let entry = HistoryEntry(
+                date: Date(),
+                rawText: raw,
+                cleanedText: cleanedText,
+                timings: timings,
+                context: FocusContext.capture()
+            )
             Task { [history] in
                 do {
                     try await history.append(entry)

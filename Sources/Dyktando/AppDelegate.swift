@@ -8,8 +8,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = AppSettings()
     private let apiKey = APIKeyModel()
     private let loginItem = LoginItem()
-    private lazy var dictation = DictationController(settings: settings, apiKey: apiKey)
+    private let history = HistoryStore()
+    private lazy var dictation = DictationController(settings: settings, apiKey: apiKey, history: history)
     private var settingsWindow: SettingsWindowController?
+    private var historyWindow: HistoryWindowController?
     private var subscriptions = Set<AnyCancellable>()
     private let hotkeys = HotkeyMonitor()
     private let pill = RecordingPill()
@@ -21,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let statusItem = StatusItemController(
             hotkeyName: settings.hotkey.name,
             onCopyLast: { [weak self] in self?.dictation.copyLastDictation() },
+            onShowHistory: { [weak self] in self?.showHistory() },
             onShowSettings: { [weak self] in self?.showSettings() },
             onShowPermissions: { [weak self] in self?.showOnboarding() }
         )
@@ -65,6 +68,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showSettings() {
         let controller = settingsWindow ?? SettingsWindowController(settings: settings, apiKey: apiKey, loginItem: loginItem)
         settingsWindow = controller
+        controller.show()
+    }
+
+    private func showHistory() {
+        let controller = historyWindow ?? HistoryWindowController(store: history)
+        historyWindow = controller
         controller.show()
     }
 

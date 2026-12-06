@@ -30,7 +30,7 @@ final class AppSettings: ObservableObject {
     /// A short sound once the microphone is actually capturing.
     @Published var startSoundEnabled: Bool { didSet { defaults.set(startSoundEnabled, forKey: Key.startSoundEnabled) } }
 
-    /// Append each dictation to history.jsonl (last 200).
+    /// Append each dictation to history.jsonl.
     @Published var historyEnabled: Bool { didSet { defaults.set(historyEnabled, forKey: Key.historyEnabled) } }
 
     init(defaults: UserDefaults = .standard) {

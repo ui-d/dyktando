@@ -82,8 +82,8 @@ struct SettingsView: View {
                 if let error = loginItem.lastError {
                     Text(error).font(.callout).foregroundStyle(.red)
                 }
-                Toggle("Keep a history of the last 200 dictations", isOn: $settings.historyEnabled)
-                Text("Stored only on this Mac, in history.jsonl.")
+                Toggle("Keep a history of dictations", isOn: $settings.historyEnabled)
+                Text("Each dictation is saved with the app and window title it went to. Stored only on this Mac, in history.jsonl.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

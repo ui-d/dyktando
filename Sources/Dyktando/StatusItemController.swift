@@ -7,6 +7,7 @@ final class StatusItemController: NSObject {
     private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let copyLastItem = NSMenuItem(title: "Copy Last Dictation", action: nil, keyEquivalent: "c")
     private let onCopyLast: () -> Void
+    private let onShowHistory: () -> Void
     private let onShowSettings: () -> Void
     private let onShowPermissions: () -> Void
     private var hotkeyName: String
@@ -15,11 +16,13 @@ final class StatusItemController: NSObject {
     init(
         hotkeyName: String,
         onCopyLast: @escaping () -> Void,
+        onShowHistory: @escaping () -> Void,
         onShowSettings: @escaping () -> Void,
         onShowPermissions: @escaping () -> Void
     ) {
         self.hotkeyName = hotkeyName
         self.onCopyLast = onCopyLast
+        self.onShowHistory = onShowHistory
         self.onShowSettings = onShowSettings
         self.onShowPermissions = onShowPermissions
         super.init()
@@ -37,6 +40,10 @@ final class StatusItemController: NSObject {
         copyLastItem.target = self
         copyLastItem.action = #selector(copyLast)
         menu.addItem(copyLastItem)
+
+        let history = NSMenuItem(title: "History…", action: #selector(showHistory), keyEquivalent: "y")
+        history.target = self
+        menu.addItem(history)
 
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
@@ -88,6 +95,7 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func copyLast() { onCopyLast() }
+    @objc private func showHistory() { onShowHistory() }
     @objc private func showSettings() { onShowSettings() }
     @objc private func showPermissions() { onShowPermissions() }
 }

@@ -35,16 +35,74 @@ import Testing
         #expect(lines[0].contains("\"timings\""))
     }
 
-    @Test func keepsOnlyTheNewestEntries() async throws {
-        let store = HistoryStore(url: url, limit: 3)
-        for index in 1...5 {
+    @Test func keepsEveryEntry() async throws {
+        let store = HistoryStore(url: url)
+        for index in 1...250 {
             try await store.append(entry("entry \(index)"))
         }
-        #expect(await store.entries().map(\.rawText) == ["entry 3", "entry 4", "entry 5"])
+        let entries = await store.entries()
+        #expect(entries.count == 250)
+        #expect(entries.last?.rawText == "entry 250")
     }
 
-    @Test func defaultLimitIs200() {
-        #expect(HistoryStore.defaultLimit == 200)
+    @Test func contextRoundTrips() async throws {
+        let store = HistoryStore(url: url)
+        let context = DictationContext(appName: "Slack", bundleID: "com.tinyspeck.slackmacgap", windowTitle: "#general")
+        let withContext = HistoryEntry(
+            date: Date(timeIntervalSince1970: 1_800_000_000),
+            rawText: "hello",
+            cleanedText: nil,
+            timings: StageTimings(audioStop: 0.01, transcription: 1.2, cleanup: nil, paste: 0.005),
+            context: context
+        )
+        try await store.append(withContext)
+        #expect(await store.entries() == [withContext])
+    }
+
+    @Test func entriesWrittenBeforeContextExistedStillLoad() async throws {
+        let legacy = #"{"date":"2027-01-15T08:00:00Z","rawText":"old","timings":{"audioStop":0.01,"paste":0.005,"transcription":1.2}}"#
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try (legacy + "\n").write(to: url, atomically: true, encoding: .utf8)
+        let store = HistoryStore(url: url)
+        try await store.append(entry("new"))
+        let entries = await store.entries()
+        #expect(entries.map(\.rawText) == ["old", "new"])
+        #expect(entries.first?.context == nil)
+    }
+
+    @Test func appendDoesNotRewriteExistingLines() async throws {
+        let store = HistoryStore(url: url)
+        try await store.append(entry("first"))
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data("not json\n".utf8))
+        try handle.close()
+        try await store.append(entry("second"))
+        let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
+        #expect(lines.count == 3)
+        #expect(lines[1] == "not json")
+    }
+
+    @Test func invalidBytesLoseOnlyTheirOwnLine() async throws {
+        let store = HistoryStore(url: url)
+        try await store.append(entry("before"))
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data([0x7B, 0xFF, 0xFE, 0x0A]))
+        try handle.close()
+        try await store.append(entry("after"))
+        #expect(await store.entries().map(\.rawText) == ["before", "after"])
+    }
+
+    @Test func appendAfterATornLineStartsOnANewLine() async throws {
+        let store = HistoryStore(url: url)
+        try await store.append(entry("before"))
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data(#"{"date":"2027-01-15T08:00:00Z","rawTe"#.utf8))
+        try handle.close()
+        try await store.append(entry("after"))
+        #expect(await store.entries().map(\.rawText) == ["before", "after"])
     }
 
     @Test func corruptLinesAreSkipped() async throws {

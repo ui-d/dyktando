@@ -31,6 +31,12 @@ The menu bar icon shows what the app is doing:
   <img src="docs/images/menu-bar-icon.svg" alt="Menu bar icon: idle, recording, working" width="900">
 </p>
 
+## History
+
+Open **History…** from the menu bar icon to search everything you have dictated. Type words to match the text or the window title, pick an app, or limit the list to today, the last 7 days, or the last 30 days. Each entry has a Copy button.
+
+The window title is read through the Accessibility permission the app already has. Dyktando does not read the window's contents or the page address.
+
 ## Privacy
 
 <p align="center">
@@ -40,7 +46,7 @@ The menu bar icon shows what the app is doing:
 - **Audio** is held in memory only, transcribed on your Mac, and discarded. It is never written to disk or sent anywhere.
 - **Cleanup is optional.** When it is on, the transcript text is sent to the Anthropic API. When it is off, or you have not entered an API key, nothing leaves your Mac.
 - **The API key** is stored in the macOS Keychain and entered only in the Settings window.
-- **History** (the last 200 dictations) is a local file readable only by your user account. You can turn it off.
+- **History** is a local file readable only by your user account. It holds every dictation with the time, the app, and the window title it was pasted into. It is not encrypted yet, and nothing reads it but Dyktando. You can turn it off.
 - There is no account, no telemetry, and no sync.
 
 ## Features
@@ -54,6 +60,7 @@ The menu bar icon shows what the app is doing:
 - Optional cleanup with Claude Haiku, with a 3-second limit; if it is slow or fails, the raw transcript is pasted instead
 - A personal dictionary of names and terms that should be spelled exactly
 - Microphone picker, so Bluetooth headphones can stay in high-quality music mode while the Mac's own microphone records
+- A searchable archive of what you dictated: filter by text, app, and date in the History window
 - "Copy Last Dictation" in the menu, launch at login, and per-stage timing logs
 
 ## Requirements
@@ -125,7 +132,7 @@ To sign with a different identity, set `DYKTANDO_SIGN_IDENTITY` to its name befo
 | Whisper hint | Passes your dictionary to Whisper; about 1 s slower |
 | Cleanup | Sends the transcript to Claude Haiku for punctuation and filler removal |
 | Launch at login | Starts Dyktando when you log in |
-| History | Keeps the last 200 dictations in a local file |
+| History | Saves every dictation, with its app and window title, in a local file |
 
 ## Your files
 
@@ -135,7 +142,7 @@ Everything lives in `~/Library/Application Support/Dyktando/`:
 |---|---|
 | `dictionary.txt` | Terms to spell exactly, one per line. Open it from Settings. |
 | `blocklist.txt` | Phrases Whisper tends to invent, one per line. |
-| `history.jsonl` | The last 200 dictations with timings, one JSON object per line. |
+| `history.jsonl` | Every dictation with its time, app, window title, raw and cleaned text, and timings. One JSON object per line. |
 | `models/` | The downloaded speech model. |
 
 The dictionary ships with the author's own terms. Replace them with yours; changes apply to the next dictation.
