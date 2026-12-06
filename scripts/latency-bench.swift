@@ -76,6 +76,22 @@ final class Stopwatch: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
 
         window.contentView?.addSubview(status)
         window.contentView?.addSubview(scroll)
+        // Dictation apps paste with Cmd+V, which only works through an Edit menu.
+        let mainMenu = NSMenu()
+        let appItem = NSMenuItem()
+        appItem.submenu = NSMenu()
+        appItem.submenu?.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let editItem = NSMenuItem()
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = editMenu
+        mainMenu.addItem(appItem)
+        mainMenu.addItem(editItem)
+        NSApp.mainMenu = mainMenu
+
         window.center()
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(textView)
