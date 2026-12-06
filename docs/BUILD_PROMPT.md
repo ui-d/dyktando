@@ -273,9 +273,11 @@ read-only tools, `search_dictations` and `list_apps`.
   local", and it only happens after I turn it on.
 
 ## Performance
-Whisper's encoder processes a fixed 30-second window, so latency barely
-depends on how long I speak. On an M1 Pro the default model takes 1.2-1.7 s
-from key release to paste with cleanup off. Measure on my machine in the
+Whisper's encoder processes a fixed 30-second window, so up to 30 seconds
+of speech latency barely depends on how long I speak; each further 30
+seconds adds another pass. On an M1 Pro the default model takes 1.2-1.7 s
+from key release to paste with cleanup off, and about 4 s for 46 seconds
+of speech. Measure on my machine in the
 spike (encoder and decoder on the Neural Engine versus the GPU, both models,
 with and without the Whisper hint) and tell me the numbers before going
 further. Log timings per stage (microphone start, audio stop, transcription,

@@ -200,10 +200,13 @@ The dictionary ships with the author's own terms. Replace them with yours; chang
 
 Measured on a MacBook Pro M1 Pro with the default model, from key release to pasted text, cleanup off:
 
-- typical dictation: 1.2 to 1.7 s, almost all of it transcription
+- dictation of up to 30 seconds: 1.2 to 1.7 s, almost all of it transcription
+- a 46-second dictation: 4.1 s
 - microphone start after pressing the key: about 0.1 s
 
-Whisper processes audio in fixed 30-second windows, so a 3-second and a 20-second recording take about the same time. Newer chips are faster.
+Whisper processes audio in fixed 30-second windows, so a 3-second and a 20-second recording take about the same time, and each further 30 seconds adds another pass. Newer chips are faster.
+
+`scripts/latency-bench.swift` is a stopwatch that measures the same thing from outside, for any dictation app whose key is a modifier; run it with `swift scripts/latency-bench.swift Dyktando`.
 
 To watch the timings live:
 
