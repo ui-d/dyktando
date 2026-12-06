@@ -16,6 +16,14 @@
       direction: ltr;
       vertical-align: middle;
     }
+    /* The four claims under the hero: icon tile, a serif title with weight, one sentence. */
+    .pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 32px; }
+    @media (max-width: 1023px) { .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 559px) { .pillars { grid-template-columns: 1fr; } }
+    .pillar { display: flex; flex-direction: column; align-items: flex-start; }
+    .pillar-icon { width: 52px; height: 52px; border-radius: 12px; background: #FCDCD3; color: #781F00; font-size: 30px; display: flex; align-items: center; justify-content: center; }
+    .pillar h2 { font-family: "Newsreader", serif; font-weight: 500; font-size: 28px; line-height: 34px; letter-spacing: -0.4px; color: #1F1B17; margin-top: 18px; }
+    .pillar p { font-size: 16px; line-height: 24px; color: #57423C; margin-top: 8px; max-width: 30ch; text-wrap: pretty; }
     /* A pointer at the fn key, so it reads as something to press. Gone after the first press. */
     .fn-hint { display: flex; align-items: flex-end; gap: 6px; height: 34px; color: #781F00; font-family: "PT Sans", sans-serif; font-weight: 700; font-size: 14px; line-height: 18px; }
     .fn-hint svg { width: 30px; height: 34px; flex: none; margin-left: 14px; }
@@ -157,37 +165,26 @@
         </div>
 
         <!-- 4-Pillar Value Strip -->
-        <div class="mt-14 pt-8 border-t border-light-outline-variant grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2 text-light-primary">
-              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">memory</span>
-              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Local-first</h2>
-            </div>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">Speech is recognised on your Mac and your dictations are stored there. Your voice is never sent anywhere.</p>
+        <div class="pillars mt-14 pt-10 border-t border-light-outline-variant">
+          <div class="pillar">
+            <span class="pillar-icon material-symbols-outlined" aria-hidden="true">memory</span>
+            <h2>Local-first</h2>
+            <p>Speech is recognised on your Mac, and your dictations are stored there. Your voice is never sent anywhere.</p>
           </div>
-
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2 text-light-primary">
-              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">sell</span>
-              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Free</h2>
-            </div>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">Open source, MIT. No account, no subscription.</p>
+          <div class="pillar">
+            <span class="pillar-icon material-symbols-outlined" aria-hidden="true">sell</span>
+            <h2>Free</h2>
+            <p>Open source under the MIT license. No account and no subscription.</p>
           </div>
-
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2 text-light-primary">
-              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">encrypted</span>
-              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Remembers</h2>
-            </div>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">Every dictation kept in an encrypted, searchable archive.</p>
+          <div class="pillar">
+            <span class="pillar-icon material-symbols-outlined" aria-hidden="true">encrypted</span>
+            <h2>Remembers</h2>
+            <p>Every dictation is kept in an encrypted archive you can search.</p>
           </div>
-
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2 text-light-primary">
-              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">smart_toy</span>
-              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Agent-ready</h2>
-            </div>
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">A built-in MCP server lets Claude Code and other agents search what you said, if you allow it.</p>
+          <div class="pillar">
+            <span class="pillar-icon material-symbols-outlined" aria-hidden="true">smart_toy</span>
+            <h2>Agent-ready</h2>
+            <p>A built-in MCP server lets Claude Code and other agents search what you said, if you allow it.</p>
           </div>
         </div>
       </section>
