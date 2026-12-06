@@ -9,42 +9,41 @@
 <meta property="og:description" content="Free and open source. Recognised on your Mac. Kept in an encrypted archive you and your AI agents can search.">
 <meta property="og:type" content="website">
 <style>
-/* The page is a ruled school notebook: "dyktando" is the Polish word for a spelling dictation.
-   Everything sits on a 2rem line grid, with the red margin line running down the left. */
+/* A school notebook page: "dyktando" is the Polish word for a spelling dictation. The red margin
+   line runs down the left. Interface text is set in the system sans; anything that was dictated
+   is set in the serif, so spoken words always look different from the page around them. */
 :root {
-    --paper: #f6f8fc;
+    --paper: #fafbfe;
     --rule: #cfdbee;
-    --ink: #1a2a6c;
-    --ink-soft: #4a5a94;
+    --ink: #16204f;
+    --ink-soft: #566089;
     --red: #cf3f36;
     --marker: #ffe680;
     --card: #ffffff;
-    --line: 2rem;
+    --line: 1.6rem;
     --margin: clamp(1.25rem, 9vw, 8rem);
     --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
-    --sans: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+    --sans: system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 * { box-sizing: border-box; }
-html { font-size: 112.5%; scroll-behavior: smooth; }
+html { font-size: 106.25%; scroll-behavior: smooth; }
 body {
     margin: 0;
     color: var(--ink);
-    font-family: var(--serif);
-    line-height: var(--line);
+    font-family: var(--sans);
+    line-height: 1.6;
     background-color: var(--paper);
-    background-image:
-        linear-gradient(to right, transparent calc(var(--margin) - 2px), var(--red) calc(var(--margin) - 2px), var(--red) var(--margin), transparent var(--margin)),
-        repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line));
-    background-position: 0 0, 0 1.5rem;
+    background-image: linear-gradient(to right, transparent calc(var(--margin) - 2px), var(--red) calc(var(--margin) - 2px), var(--red) var(--margin), transparent var(--margin));
+    -webkit-font-smoothing: antialiased;
 }
 main, header, footer {
     padding-left: calc(var(--margin) + clamp(1rem, 3vw, 2.5rem));
     padding-right: clamp(1rem, 5vw, 4rem);
     max-width: calc(var(--margin) + 52rem);
 }
-header { padding-top: var(--line); display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: calc(var(--line) * 3); }
-.brand { display: flex; align-items: center; gap: 0.6rem; font-family: var(--sans); font-weight: 700; font-size: 1.1rem; color: var(--ink); text-decoration: none; }
+header { padding-top: 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; letter-spacing: -0.02em; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
 .brand svg { width: 1.6rem; height: 1.6rem; }
 header nav a { font-family: var(--sans); font-size: 0.9rem; margin-left: 1.25rem; }
 a { color: var(--ink); text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
@@ -52,20 +51,19 @@ a:hover { background: var(--marker); }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 4px; }
 
 h1, h2, h3, p, ul, ol, pre, figure { margin: 0; }
-h1 { font-size: clamp(2.4rem, 6.2vw, 4.2rem); line-height: calc(var(--line) * 2); font-weight: 700; letter-spacing: -0.02em; margin-top: calc(var(--line) * 2); text-wrap: balance; }
-@media (max-width: 40rem) { h1 { line-height: calc(var(--line) * 1.5); } }
-h2 { font-size: 1.9rem; line-height: calc(var(--line) * 2); font-weight: 700; letter-spacing: -0.01em; margin-top: calc(var(--line) * 3); text-wrap: balance; }
-h3 { font-family: var(--sans); font-size: 1rem; line-height: var(--line); font-weight: 700; margin-top: var(--line); }
-p, li { max-width: 38rem; }
-p + p { margin-top: var(--line); }
-.lead { font-size: 1.25rem; margin-top: var(--line); max-width: 34rem; }
+h1 { font-size: clamp(2.5rem, 6.4vw, 4.6rem); line-height: 1.03; font-weight: 800; letter-spacing: -0.04em; margin-top: calc(var(--line) * 2.5); max-width: 18ch; text-wrap: balance; }
+h2 { font-size: clamp(1.7rem, 3.2vw, 2.3rem); line-height: 1.12; font-weight: 800; letter-spacing: -0.03em; margin-top: calc(var(--line) * 4); margin-bottom: 0.9rem; text-wrap: balance; }
+h3 { font-size: 1.1rem; line-height: 1.3; font-weight: 700; margin-top: var(--line); margin-bottom: 0.6rem; }
+p, li { max-width: 34rem; }
+p + p { margin-top: 0.9rem; }
+.lead { font-size: 1.3rem; line-height: 1.45; margin-top: 1.2rem; max-width: 31rem; color: var(--ink-soft); }
 mark { background: linear-gradient(to bottom, transparent 45%, var(--marker) 45%, var(--marker) 92%, transparent 92%); color: inherit; }
 
 /* A correction in the margin, the way a teacher marks a dictation. */
-.note { font-family: var(--sans); font-size: 0.85rem; line-height: 1.5rem; color: var(--red); max-width: 26rem; margin-top: var(--line); padding-left: 0.9rem; border-left: 2px solid var(--red); }
+.note { font-family: var(--sans); font-size: 0.88rem; line-height: 1.5; color: var(--red); max-width: 26rem; margin-top: var(--line); padding-left: 0.9rem; border-left: 2px solid var(--red); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: var(--line); }
-.button { display: inline-flex; align-items: center; height: calc(var(--line) * 1.5); padding: 0 1.25rem; border-radius: 0.75rem; font-family: var(--sans); font-weight: 700; font-size: 0.95rem; text-decoration: none; border: 2px solid var(--ink); }
+.button { display: inline-flex; align-items: center; height: 2.9rem; padding: 0 1.25rem; border-radius: 0.75rem; font-family: var(--sans); font-weight: 700; font-size: 0.95rem; text-decoration: none; border: 2px solid var(--ink); }
 .button.primary { background: var(--ink); color: var(--paper); }
 .button.primary:hover { background: #0f1a4a; }
 .button:hover { background: var(--marker); }
@@ -81,7 +79,7 @@ mark { background: linear-gradient(to bottom, transparent 45%, var(--marker) 45%
 }
 .key small { font-size: 0.75rem; font-weight: 600; color: var(--ink-soft); }
 .key[data-state="recording"] { transform: translateY(0.35rem); box-shadow: 0 0.1rem 0 var(--ink); border-color: var(--red); color: var(--red); }
-.key-help { font-family: var(--sans); font-size: 0.85rem; line-height: 1.5rem; color: var(--ink-soft); min-height: 3rem; }
+.key-help { font-size: 0.88rem; line-height: 1.45; color: var(--ink-soft); min-height: 3.9rem; }
 .pill { display: inline-flex; align-items: center; gap: 0.2rem; height: 2rem; padding: 0 0.9rem; border-radius: 1rem; background: var(--ink); visibility: hidden; }
 .pill[data-on] { visibility: visible; }
 .pill i { display: block; width: 0.22rem; height: 0.3rem; border-radius: 0.2rem; background: var(--paper); }
@@ -93,29 +91,29 @@ mark { background: linear-gradient(to bottom, transparent 45%, var(--marker) 45%
 
 .windows { display: grid; gap: 1rem; }
 .window { background: var(--card); border: 2px solid var(--ink); border-radius: 0.9rem; overflow: hidden; }
-.window header { all: unset; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.9rem; height: var(--line); border-bottom: 2px solid var(--ink); font-family: var(--sans); font-size: 0.8rem; font-weight: 700; }
+.window header { all: unset; display: flex; align-items: center; gap: 0.5rem; padding: 0 0.9rem; height: 2.2rem; border-bottom: 2px solid var(--ink); font-family: var(--sans); font-size: 0.8rem; font-weight: 700; }
 .window header span { margin-left: auto; font-weight: 500; color: var(--ink-soft); }
-.compose { min-height: calc(var(--line) * 3); padding: 0.5rem 0.9rem; font-family: var(--sans); font-size: 0.95rem; line-height: 1.6rem; }
-.compose:empty::before { content: "Your cursor is here."; color: var(--ink-soft); }
+.compose { min-height: 5.5rem; padding: 0.7rem 0.9rem; font-family: var(--serif); font-size: 1.1rem; line-height: 1.5; }
+.compose:empty::before { content: "Your cursor is here."; color: var(--ink-soft); font-family: var(--sans); font-size: 0.95rem; }
 .caret::after { content: ""; display: inline-block; width: 2px; height: 1.1em; background: var(--red); vertical-align: text-bottom; margin-left: 1px; }
-.history { list-style: none; padding: 0; margin: 0; font-family: var(--sans); font-size: 0.82rem; line-height: 1.4rem; }
-.history li { padding: 0.45rem 0.9rem; border-top: 1px solid var(--rule); max-width: none; }
+.history { list-style: none; padding: 0; margin: 0; font-family: var(--serif); font-size: 1rem; line-height: 1.45; }
+.history li { padding: 0.6rem 0.9rem; border-top: 1px solid var(--rule); max-width: none; }
 .history li:first-child { border-top: 0; }
-.history .where { color: var(--ink-soft); display: block; }
+.history .where { color: var(--ink-soft); display: block; font-family: var(--sans); font-size: 0.78rem; margin-bottom: 0.1rem; }
 .history .empty { color: var(--ink-soft); }
 .history li.new { background: var(--marker); transition: background 1.2s ease-out; }
 
 ol.steps { list-style: none; padding: 0; margin-top: var(--line); counter-reset: step; }
-ol.steps li { counter-increment: step; position: relative; padding-left: 2.4rem; }
-ol.steps li::before { content: counter(step); position: absolute; left: 0; top: 0.2rem; width: 1.6rem; height: 1.6rem; line-height: 1.6rem; text-align: center; border-radius: 50%; border: 2px solid var(--red); color: var(--red); font-family: var(--sans); font-weight: 700; font-size: 0.85rem; }
+ol.steps li { counter-increment: step; position: relative; padding-left: 2.4rem; margin-bottom: 0.6rem; }
+ol.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 1.6rem; height: 1.6rem; line-height: 1.6rem; text-align: center; border-radius: 50%; border: 2px solid var(--red); color: var(--red); font-family: var(--sans); font-weight: 700; font-size: 0.85rem; }
 ul.plain { list-style: none; padding: 0; margin-top: var(--line); }
-ul.plain li { padding-left: 1.4rem; position: relative; }
-ul.plain li::before { content: ""; position: absolute; left: 0; top: 0.85rem; width: 0.7rem; height: 2px; background: var(--red); }
+ul.plain li { padding-left: 1.4rem; position: relative; margin-bottom: 0.45rem; }
+ul.plain li::before { content: ""; position: absolute; left: 0; top: 0.75rem; width: 0.7rem; height: 2px; background: var(--red); }
 
-.ask { margin-top: var(--line); background: var(--card); border: 2px solid var(--ink); border-radius: 0.9rem; padding: var(--line) 1.2rem; max-width: 40rem; font-family: var(--sans); font-size: 0.95rem; line-height: var(--line); }
+/* unused */ .ask { margin-top: var(--line); background: var(--card); border: 2px solid var(--ink); border-radius: 0.9rem; padding: var(--line) 1.2rem; max-width: 40rem; font-family: var(--sans); font-size: 0.95rem; line-height: var(--line); }
 .ask .you { font-weight: 700; }
 .ask .agent { color: var(--ink-soft); margin-top: 0; }
-pre { margin-top: var(--line); background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 0.8rem; line-height: var(--line); padding: 0 1.1rem; border-radius: 0.75rem; overflow-x: auto; max-width: 44rem; }
+pre { margin-top: var(--line); background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 0.8rem; line-height: 1.7; padding: 0.8rem 1.1rem; border-radius: 0.75rem; overflow-x: auto; max-width: 44rem; }
 code { font-family: var(--mono); font-size: 0.88em; }
 
 table { margin-top: var(--line); border-collapse: collapse; font-family: var(--sans); font-size: 0.92rem; line-height: var(--line); max-width: 40rem; width: 100%; }
@@ -132,23 +130,24 @@ footer { margin-top: calc(var(--line) * 4); padding-bottom: calc(var(--line) * 2
 }
 
 /* Feature rows: a short claim on one side, the thing itself on the other. */
-main { max-width: calc(var(--margin) + 64rem); }
-.row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2.5rem; align-items: start; margin-top: calc(var(--line) * 3); }
+main, header, footer { max-width: calc(var(--margin) + 64rem); }
+.row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3.5rem; align-items: center; margin-top: calc(var(--line) * 4.5); }
 .row.flip > :first-child { order: 2; }
-.row h2 { margin-top: 0; line-height: calc(var(--line) * 1.25); padding-bottom: calc(var(--line) * 0.5); }
+.row h2 { margin-top: 0; }
 .row .say p { margin-top: 0; }
-.row .say ul.plain { margin-top: var(--line); }
+.row .say ul.plain { margin-top: 1.1rem; }
 @media (max-width: 52rem) { .row { grid-template-columns: 1fr; gap: var(--line); } .row.flip > :first-child { order: 0; } }
 
-.glance { list-style: none; padding: 0; margin: calc(var(--line) * 2) 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.5rem; font-family: var(--sans); }
-.glance li { max-width: none; border-top: 3px solid var(--ink); padding-top: calc(var(--line) / 2 - 3px); padding-bottom: calc(var(--line) / 2); font-size: 0.9rem; line-height: 1.5rem; color: var(--ink-soft); }
-.glance b { display: block; font-size: 1.15rem; line-height: var(--line); color: var(--ink); }
+.glance { list-style: none; padding: 0; margin: calc(var(--line) * 3) 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.5rem; font-family: var(--sans); }
+.glance li { max-width: none; border-top: 3px solid var(--ink); padding-top: 0.8rem; padding-bottom: 1rem; font-size: 0.92rem; line-height: 1.45; color: var(--ink-soft); }
+.glance b { display: block; font-size: 1.2rem; line-height: 1.3; letter-spacing: -0.02em; margin-bottom: 0.25rem; color: var(--ink); }
 @media (max-width: 52rem) { .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .mock { background: var(--card); border: 2px solid var(--ink); border-radius: 0.9rem; overflow: hidden; font-family: var(--sans); font-size: 0.85rem; line-height: 1.5rem; box-shadow: 0.4rem 0.4rem 0 var(--rule); }
-.mock .bar { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.9rem; height: var(--line); border-bottom: 2px solid var(--ink); font-weight: 700; font-size: 0.8rem; }
+.mock .bar { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.9rem; height: 2.2rem; border-bottom: 2px solid var(--ink); font-weight: 700; font-size: 0.8rem; }
 .mock .bar span { margin-left: auto; font-weight: 500; color: var(--ink-soft); }
-.mock .body { padding: 0.75rem 0.9rem; }
+.mock .body { padding: 0.85rem 0.9rem; }
+.mock .body p { margin-top: 0.4rem; }
 .mock .tools { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--rule); }
 .field, .pick { border: 1.5px solid var(--ink-soft); border-radius: 0.45rem; padding: 0 0.55rem; height: 1.6rem; line-height: 1.45rem; font-size: 0.8rem; }
 .field { flex: 1 1 8rem; }
@@ -157,15 +156,17 @@ main { max-width: calc(var(--margin) + 64rem); }
 .mock .foot .pick, .mock .foot .btn { margin-left: auto; }
 .mock .foot .btn + .btn { margin-left: 0; }
 .btn { border: 1.5px solid var(--ink-soft); border-radius: 0.45rem; padding: 0 0.55rem; height: 1.5rem; line-height: 1.35rem; color: var(--ink); }
-.mock .history li { font-size: 0.82rem; }
+
 
 /* A dictation marked the way a teacher marks one: red strikes, red insertions. */
-.marked { font-family: var(--serif); font-size: 1.05rem; line-height: var(--line); }
+.marked { font-family: var(--serif); font-size: 1.15rem; line-height: 1.7; }
 .marked del { color: var(--ink-soft); text-decoration-color: var(--red); text-decoration-thickness: 2px; }
 .marked ins { color: var(--red); text-decoration: none; font-weight: 700; }
 .arrow { font-family: var(--sans); font-size: 0.78rem; font-weight: 700; color: var(--red); padding: 0.35rem 0.9rem; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.clean { font-family: var(--serif); font-size: 1.05rem; line-height: var(--line); }
+.clean { font-family: var(--serif); font-size: 1.15rem; line-height: 1.5; }
 .pairs { list-style: none; margin: 0; padding: 0; }
+.pairs { font-family: var(--serif); font-size: 1.05rem; }
+.pairs i { font-family: var(--sans); font-size: 0.8rem; }
 .pairs li { display: flex; gap: 0.6rem; align-items: baseline; max-width: none; }
 .pairs del { color: var(--ink-soft); text-decoration-color: var(--red); text-decoration-thickness: 2px; min-width: 9.5rem; }
 .pairs b { color: var(--ink); }
@@ -195,14 +196,14 @@ main { max-width: calc(var(--margin) + 64rem); }
 .exit b { color: var(--red); }
 
 .all { list-style: none; padding: 0; margin: var(--line) 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2rem; font-family: var(--sans); font-size: 0.9rem; line-height: 1.5rem; }
-.all li { max-width: none; padding: calc(var(--line) / 2 - 1px) 0 calc(var(--line) / 2) 0; border-top: 1px solid var(--ink-soft); color: var(--ink-soft); min-height: calc(var(--line) * 3); }
-.all b { display: block; color: var(--ink); line-height: var(--line); font-size: 1rem; }
+.all li { max-width: none; padding: 0.8rem 0 1.1rem; border-top: 1px solid var(--rule); color: var(--ink-soft); line-height: 1.45; }
+.all b { display: block; color: var(--ink); line-height: 1.3; font-size: 1.02rem; margin-bottom: 0.2rem; }
 @media (max-width: 52rem) { .all { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 30rem) { .all { grid-template-columns: 1fr; } .all li { min-height: 0; } }
 
 .cost { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: var(--line); max-width: 44rem; font-family: var(--sans); }
-.cost div { border-top: 3px solid var(--ink); padding-top: calc(var(--line) / 2 - 3px); font-size: 0.9rem; line-height: 1.5rem; color: var(--ink-soft); }
-.cost b { display: block; font-family: var(--serif); font-size: 2.4rem; line-height: calc(var(--line) * 2); color: var(--ink); }
+.cost div { border-top: 3px solid var(--ink); padding-top: 0.8rem; font-size: 0.95rem; line-height: 1.45; color: var(--ink-soft); }
+.cost b { display: block; font-size: 3.4rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; margin-bottom: 0.3rem; color: var(--ink); }
 .cost .old b { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 3px; color: var(--ink-soft); }
 </style>
 </head>
