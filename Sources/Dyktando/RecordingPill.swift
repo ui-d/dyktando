@@ -112,5 +112,8 @@ final class RecordingPill {
         let origin = NSPoint(x: frame.midX - Self.size.width / 2, y: frame.minY + Self.bottomMargin)
         panel.setFrameOrigin(origin)
         panel.orderFrontRegardless()
+        Log.pipeline.info(
+            "Pill shown at \(Int(origin.x)),\(Int(origin.y)); visible \(self.panel.isVisible), on active space \(self.panel.isOnActiveSpace), screens \(NSScreen.screens.count)"
+        )
     }
 }

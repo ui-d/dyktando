@@ -130,6 +130,80 @@ footer { margin-top: calc(var(--line) * 4); padding-bottom: calc(var(--line) * 2
     html { scroll-behavior: auto; }
     .pill i, .key, .history li.new { animation: none !important; transition: none !important; }
 }
+
+/* Feature rows: a short claim on one side, the thing itself on the other. */
+main { max-width: calc(var(--margin) + 64rem); }
+.row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2.5rem; align-items: start; margin-top: calc(var(--line) * 3); }
+.row.flip > :first-child { order: 2; }
+.row h2 { margin-top: 0; line-height: calc(var(--line) * 1.25); padding-bottom: calc(var(--line) * 0.5); }
+.row .say p { margin-top: 0; }
+.row .say ul.plain { margin-top: var(--line); }
+@media (max-width: 52rem) { .row { grid-template-columns: 1fr; gap: var(--line); } .row.flip > :first-child { order: 0; } }
+
+.glance { list-style: none; padding: 0; margin: calc(var(--line) * 2) 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.5rem; font-family: var(--sans); }
+.glance li { max-width: none; border-top: 3px solid var(--ink); padding-top: calc(var(--line) / 2 - 3px); padding-bottom: calc(var(--line) / 2); font-size: 0.9rem; line-height: 1.5rem; color: var(--ink-soft); }
+.glance b { display: block; font-size: 1.15rem; line-height: var(--line); color: var(--ink); }
+@media (max-width: 52rem) { .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.mock { background: var(--card); border: 2px solid var(--ink); border-radius: 0.9rem; overflow: hidden; font-family: var(--sans); font-size: 0.85rem; line-height: 1.5rem; box-shadow: 0.4rem 0.4rem 0 var(--rule); }
+.mock .bar { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.9rem; height: var(--line); border-bottom: 2px solid var(--ink); font-weight: 700; font-size: 0.8rem; }
+.mock .bar span { margin-left: auto; font-weight: 500; color: var(--ink-soft); }
+.mock .body { padding: 0.75rem 0.9rem; }
+.mock .tools { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--rule); }
+.field, .pick { border: 1.5px solid var(--ink-soft); border-radius: 0.45rem; padding: 0 0.55rem; height: 1.6rem; line-height: 1.45rem; font-size: 0.8rem; }
+.field { flex: 1 1 8rem; }
+.pick::after { content: " ▾"; color: var(--ink-soft); }
+.mock .foot { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.9rem; border-top: 1px solid var(--rule); color: var(--ink-soft); font-size: 0.78rem; }
+.mock .foot .pick, .mock .foot .btn { margin-left: auto; }
+.mock .foot .btn + .btn { margin-left: 0; }
+.btn { border: 1.5px solid var(--ink-soft); border-radius: 0.45rem; padding: 0 0.55rem; height: 1.5rem; line-height: 1.35rem; color: var(--ink); }
+.mock .history li { font-size: 0.82rem; }
+
+/* A dictation marked the way a teacher marks one: red strikes, red insertions. */
+.marked { font-family: var(--serif); font-size: 1.05rem; line-height: var(--line); }
+.marked del { color: var(--ink-soft); text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+.marked ins { color: var(--red); text-decoration: none; font-weight: 700; }
+.arrow { font-family: var(--sans); font-size: 0.78rem; font-weight: 700; color: var(--red); padding: 0.35rem 0.9rem; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.clean { font-family: var(--serif); font-size: 1.05rem; line-height: var(--line); }
+.pairs { list-style: none; margin: 0; padding: 0; }
+.pairs li { display: flex; gap: 0.6rem; align-items: baseline; max-width: none; }
+.pairs del { color: var(--ink-soft); text-decoration-color: var(--red); text-decoration-thickness: 2px; min-width: 9.5rem; }
+.pairs b { color: var(--ink); }
+.pairs i { font-style: normal; color: var(--ink-soft); }
+
+.menu { width: min(100%, 17rem); background: var(--card); border: 2px solid var(--ink); border-radius: 0.8rem; padding: 0.35rem; font-family: var(--sans); font-size: 0.85rem; line-height: 1.7rem; box-shadow: 0.4rem 0.4rem 0 var(--rule); }
+.menu div { display: flex; padding: 0 0.6rem 0 1.6rem; border-radius: 0.4rem; position: relative; }
+.menu div span { margin-left: auto; color: var(--ink-soft); }
+.menu .dim { color: var(--ink-soft); }
+.menu .on { background: var(--marker); font-weight: 700; }
+.menu .on::before { content: "✓"; position: absolute; left: 0.55rem; }
+.menu hr { border: 0; border-top: 1px solid var(--rule); margin: 0.3rem 0.4rem; }
+.pair { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; }
+
+/* What stays in and what can leave. */
+.mac { border: 2px solid var(--ink); border-radius: 1rem; background: var(--card); padding: 0.9rem; font-family: var(--sans); font-size: 0.82rem; line-height: 1.4rem; box-shadow: 0.4rem 0.4rem 0 var(--rule); }
+.mac > b { display: block; margin-bottom: 0.6rem; }
+.chain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem; }
+.chain span { position: relative; border: 1.5px solid var(--ink); border-radius: 0.6rem; padding: 0.4rem 0.5rem; font-weight: 700; }
+.chain span small { display: block; font-weight: 500; color: var(--ink-soft); font-size: 0.72rem; line-height: 1.1rem; }
+.chain span + span::before { content: "→"; position: absolute; left: -0.95rem; top: 50%; transform: translateY(-50%); color: var(--ink-soft); font-weight: 500; }
+@media (max-width: 34rem) { .chain { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.exits { margin-top: 0.9rem; display: grid; gap: 0.6rem; }
+.exit { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem; align-items: center; border: 1.5px dashed var(--red); border-radius: 0.6rem; padding: 0.45rem 0.6rem; }
+.switch { width: 2.3rem; height: 1.3rem; border-radius: 0.65rem; border: 1.5px solid var(--ink-soft); position: relative; background: var(--paper); }
+.switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--ink-soft); }
+.exit b { color: var(--red); }
+
+.all { list-style: none; padding: 0; margin: var(--line) 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2rem; font-family: var(--sans); font-size: 0.9rem; line-height: 1.5rem; }
+.all li { max-width: none; padding: calc(var(--line) / 2 - 1px) 0 calc(var(--line) / 2) 0; border-top: 1px solid var(--ink-soft); color: var(--ink-soft); min-height: calc(var(--line) * 3); }
+.all b { display: block; color: var(--ink); line-height: var(--line); font-size: 1rem; }
+@media (max-width: 52rem) { .all { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 30rem) { .all { grid-template-columns: 1fr; } .all li { min-height: 0; } }
+
+.cost { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: var(--line); max-width: 44rem; font-family: var(--sans); }
+.cost div { border-top: 3px solid var(--ink); padding-top: calc(var(--line) / 2 - 3px); font-size: 0.9rem; line-height: 1.5rem; color: var(--ink-soft); }
+.cost b { display: block; font-family: var(--serif); font-size: 2.4rem; line-height: calc(var(--line) * 2); color: var(--ink); }
+.cost .old b { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 3px; color: var(--ink-soft); }
 </style>
 </head>
 <body>
@@ -148,8 +222,7 @@ footer { margin-top: calc(var(--line) * 4); padding-bottom: calc(var(--line) * 2
 <main id="top">
 
 <h1>Dictation for your Mac that keeps what you say.</h1>
-<p class="lead">Hold a key, speak, release. The text lands where your cursor is. Speech is recognised on your Mac, and every dictation goes into an encrypted archive that you, and the AI agents you allow, can search later.</p>
-<p class="lead">It is free and open source. There is no account and no subscription.</p>
+<p class="lead">Hold a key, speak, release. The text lands where your cursor is, and everything you dictate stays findable, on your Mac.</p>
 
 <div class="actions">
     <a class="button primary" href="https://github.com/ui-d/dyktando">Get it on GitHub</a>
@@ -174,67 +247,217 @@ footer { margin-top: calc(var(--line) * 4); padding-bottom: calc(var(--line) * 2
     </div>
 </section>
 
-<h2>Everything you say all day passes through one app</h2>
-<p>If you dictate your emails, your messages, and your prompts, your dictation app hears more of your working day than anything else on your Mac. Most apps paste the text and forget it, or keep it on their servers.</p>
-<p>Dyktando keeps it for you. Each dictation is saved with the time, the app, and the title of the window it went into, so <mark>"what did I tell the team about the release?"</mark> has an answer.</p>
-<ul class="plain">
-    <li>Search by words, app, and date in the History window.</li>
-    <li>Export what you find as Markdown, or have each dictation added to a daily note in your Obsidian vault.</li>
-    <li>Exclude apps such as your password manager, go off the record from the menu, or delete entries.</li>
-    <li>The archive is one encrypted file on your Mac. The key is in your Keychain.</li>
+<ul class="glance">
+    <li><b>On your Mac</b>Your voice is recognised locally and never sent anywhere.</li>
+    <li><b>Free</b>Open source, MIT. No account, no subscription.</li>
+    <li><b>Remembers</b>Every dictation kept in an encrypted, searchable archive.</li>
+    <li><b>Agent-ready</b>Claude Code can search what you said, if you allow it.</li>
 </ul>
 
-<h2>Let your AI agent look things up</h2>
-<p>Dyktando ships with a small tool that lets an agent such as Claude Code search the archive. It is off until you turn it on, it can only read, and every search is written to a log you can open.</p>
-<div class="ask">
-    <p class="you">Find the prompt I dictated yesterday about the login bug.</p>
-    <p class="agent">Searched your dictations: 1 match, yesterday 16:42, in Cursor.</p>
-</div>
-<pre>claude mcp add dyktando -- /Applications/Dyktando.app/Contents/MacOS/dyktando-history mcp</pre>
-<p class="note">What an agent reads becomes part of its conversation and is sent to that agent's provider. Dictations you made off the record or in excluded apps were never saved, so no agent can find them.</p>
+<section class="row">
+    <div class="say">
+        <h2>You talk. It tidies up.</h2>
+        <p>Speech is turned into text on your Mac by Whisper. Then, if you want, Claude Haiku fixes the punctuation and removes the "um" and the "yyy" without changing what you said.</p>
+        <ul class="plain">
+            <li>Never translates, shortens, or answers your text.</li>
+            <li>If cleanup takes over 3 seconds, the raw text is pasted instead.</li>
+            <li>Cleanup is optional. Off, nothing leaves your Mac.</li>
+        </ul>
+    </div>
+    <div class="mock" aria-label="A raw transcript with corrections, then the cleaned text">
+        <div class="bar">What Whisper heard <span>raw</span></div>
+        <div class="body marked"><del>um so</del> <ins>T</ins>he <del>the</del> release moves to <ins>T</ins>hursday<ins>.</ins> <del>yyy</del> <ins>T</ins>he login fix needs <del>like</del> one more day of testing<ins>.</ins></div>
+        <div class="arrow">What gets pasted</div>
+        <div class="body clean">The release moves to Thursday. The login fix needs one more day of testing.</div>
+    </div>
+</section>
 
-<h2>What leaves your Mac</h2>
-<table>
-    <tr><th>Your voice</th><td>Never. It is held in memory, recognised on your Mac, and discarded.</td></tr>
-    <tr><th>Your text</th><td>Only if you turn on cleanup, which sends the transcript to Claude Haiku to fix punctuation and remove "um". Off, nothing is sent.</td></tr>
-    <tr><th>Your archive</th><td>Only what an agent you connected asks for, after you switched that on.</td></tr>
-    <tr><th>Anything else</th><td>Nothing. No account, no telemetry, no sync.</td></tr>
-</table>
+<section class="row flip">
+    <div class="say">
+        <h2>It spells your words your way</h2>
+        <p>Names and terms from your own dictionary are written exactly as you list them. Phrases Whisper is known to invent on silence never reach your text.</p>
+        <ul class="plain">
+            <li>A plain text dictionary you edit; changes apply to the next dictation.</li>
+            <li>Silent recordings are not transcribed at all.</li>
+            <li>An editable blocklist for invented phrases.</li>
+        </ul>
+    </div>
+    <div class="mock" aria-label="Dictionary corrections and blocked phrases">
+        <div class="bar">dictionary.txt <span>your terms</span></div>
+        <div class="body"><ul class="pairs">
+            <li><del>post hog</del> <b>PostHog</b></li>
+            <li><del>next js</del> <b>Next.js</b></li>
+            <li><del>kubernetis</del> <b>Kubernetes</b></li>
+        </ul></div>
+        <div class="bar" style="border-top: 2px solid var(--ink)">blocklist.txt <span>never pasted</span></div>
+        <div class="body"><ul class="pairs">
+            <li><del>Thanks for watching.</del> <i>silence, nothing pasted</i></li>
+            <li><del>Napisy stworzone przez społeczność Amara.org</del></li>
+        </ul></div>
+    </div>
+</section>
+
+<section class="row">
+    <div class="say">
+        <h2>Everything you said, findable</h2>
+        <p>If you dictate your emails, messages, and prompts, this app hears more of your working day than anything else on your Mac. It keeps each dictation with the time, the app, and the window it went into.</p>
+        <ul class="plain">
+            <li>Search by words, app, and date.</li>
+            <li>Export as Markdown, or add every dictation to a daily note in your Obsidian vault.</li>
+            <li>One encrypted file on your Mac. The key is in your Keychain.</li>
+        </ul>
+    </div>
+    <div class="mock" aria-label="The History window, searching for the word release">
+        <div class="bar">Dyktando History</div>
+        <div class="tools"><span class="field">release</span><span class="pick">Slack</span><span class="pick">Last 7 days</span></div>
+        <ul class="history">
+            <li><span class="where">Today 10:12, Slack, #release</span>The <mark>release</mark> moves to Thursday. The login fix needs one more day of testing.</li>
+            <li><span class="where">Yesterday 16:40, Slack, Anna</span>Can you check the <mark>release</mark> notes before I send them to the client?</li>
+            <li><span class="where">Monday 09:05, Slack, #dev</span>Przed <mark>release</mark>'em musimy jeszcze zrobić review tego pull requesta.</li>
+        </ul>
+        <div class="foot">3 of 412 dictations <span class="btn">Export…</span><span class="btn">Delete All…</span></div>
+    </div>
+</section>
+
+<section class="row flip">
+    <div class="say">
+        <h2>Your AI agent can look things up</h2>
+        <p>A small tool inside the app lets an agent such as Claude Code search the archive, so you can ask about something you said instead of scrolling for it.</p>
+        <ul class="plain">
+            <li>Off until you turn it on. Read-only.</li>
+            <li>Every search is written to a log you can open.</li>
+            <li>One command connects it.</li>
+        </ul>
+        <p class="note">What an agent reads is sent to that agent's provider. Dictations made off the record or in excluded apps were never saved, so no agent can find them.</p>
+    </div>
+    <div>
+        <div class="mock" aria-label="Asking an agent about a past dictation">
+            <div class="bar">Claude Code <span>dyktando connected</span></div>
+            <div class="body">
+                <p class="you" style="font-weight:700">Find the prompt I dictated yesterday about the login bug.</p>
+                <p style="color:var(--ink-soft)">Searched your dictations: 1 match, yesterday 16:42, in Cursor.</p>
+                <p>"Find why the session cookie is dropped after the redirect, and write a test that fails first."</p>
+            </div>
+        </div>
+        <pre>claude mcp add dyktando -- \
+  /Applications/Dyktando.app/Contents/MacOS/dyktando-history mcp</pre>
+    </div>
+</section>
+
+<section class="row">
+    <div class="say">
+        <h2>Private when you need it</h2>
+        <p>An archive of everything you say needs an off switch, so it has several.</p>
+        <ul class="plain">
+            <li>Off the Record: one click in the menu, nothing is saved until you turn it back on.</li>
+            <li>Excluded apps: dictations into your password manager are never saved.</li>
+            <li>Delete one entry, or all of them.</li>
+        </ul>
+    </div>
+    <div class="pair">
+        <div class="menu" aria-label="The menu bar menu with Off the Record ticked">
+            <div class="dim">Ready, off the record</div>
+            <hr>
+            <div>Copy Last Dictation</div>
+            <div>History… <span>⌘Y</span></div>
+            <div class="on">Off the Record</div>
+            <hr>
+            <div>Settings… <span>⌘,</span></div>
+            <div>Quit <span>⌘Q</span></div>
+        </div>
+        <div class="menu" aria-label="Apps whose dictations are never saved">
+            <div class="dim">Never saved in</div>
+            <hr>
+            <div>1Password</div>
+            <div>Passwords</div>
+            <div>Keychain Access</div>
+            <div>Bitwarden</div>
+            <div class="dim">Add App…</div>
+        </div>
+    </div>
+</section>
+
+<section class="row flip">
+    <div class="say">
+        <h2>What leaves your Mac</h2>
+        <p>By default, nothing. There are two exits, both switched off until you turn them on, and neither ever carries your voice.</p>
+        <ul class="plain">
+            <li>No account, no telemetry, no sync.</li>
+            <li>Audio is held in memory and discarded after transcription.</li>
+            <li>Your API key lives in the Keychain.</li>
+        </ul>
+    </div>
+    <div class="mac" aria-label="Diagram: voice, Whisper, text and archive stay on your Mac; cleanup and agent access are optional exits for text only">
+        <b>Your Mac</b>
+        <div class="chain">
+            <span>Voice<small>in memory only</small></span>
+            <span>Whisper<small>runs locally</small></span>
+            <span>Text<small>pasted</small></span>
+            <span>Archive<small>encrypted</small></span>
+        </div>
+        <div class="exits">
+            <div class="exit"><i class="switch"></i><span><b>Cleanup</b> sends the transcript text to Claude Haiku. Your choice.</span></div>
+            <div class="exit"><i class="switch"></i><span><b>Agent access</b> lets an agent you connected read the archive. Off by default.</span></div>
+        </div>
+    </div>
+</section>
+
+<h2>Everything it does</h2>
+<ul class="all">
+    <li><b>Hold to talk</b>Fn by default, or Right Option, Command, Control, or Shift.</li>
+    <li><b>Pastes anywhere</b>Into whatever app has focus, then puts your clipboard back.</li>
+    <li><b>Whisper large-v3</b>Polish, English, both mixed in one sentence, and many more languages.</li>
+    <li><b>1.2 to 1.7 seconds</b>From release to text on an M1 Pro, for up to 30 seconds of speech.</li>
+    <li><b>Cleanup with Claude Haiku</b>Punctuation fixed, fillers removed, wording kept. Optional.</li>
+    <li><b>Personal dictionary</b>Your names and terms, spelled exactly.</li>
+    <li><b>No invented text</b>Silence gate, confidence filter, and a phrase blocklist.</li>
+    <li><b>Microphone picker</b>Keep Bluetooth headphones in music mode while the Mac's mic records.</li>
+    <li><b>Recording pill</b>A small level meter while you speak, and a sound when the mic is ready.</li>
+    <li><b>Encrypted history</b>With app and window title, searchable by text, app, and date.</li>
+    <li><b>Markdown and Obsidian</b>Export a search, or append each dictation to a daily note.</li>
+    <li><b>Agent access</b>A bundled command-line tool and MCP server, read-only, logged.</li>
+    <li><b>Off the Record</b>Pause saving from the menu. Exclude apps for good.</li>
+    <li><b>Copy Last Dictation</b>In the menu, for when the paste went to the wrong place.</li>
+    <li><b>Launch at login</b>Lives in the menu bar. No Dock icon.</li>
+</ul>
 
 <h2>What it costs</h2>
-<table>
-    <tr><th>A dictation subscription</th><td class="struck">about $144 a year</td></tr>
-    <tr><th>Dyktando</th><td>Free. With cleanup on, you pay Anthropic for the text you send, at their API prices.</td></tr>
-</table>
+<div class="cost">
+    <div class="old"><b>$144</b>a year, for a typical dictation subscription</div>
+    <div><b>$0</b>for Dyktando. With cleanup on, you pay Anthropic for the text you send, at their API prices.</div>
+</div>
 <p class="note">The price you pay instead is time: there is no download. You build the app yourself, which takes Xcode and a free Apple ID.</p>
 
 <h2>What to expect</h2>
-<p>This is a personal project that one person uses every day on one Mac.</p>
 <ul class="plain">
+    <li>A personal project that one person uses every day on one Mac.</li>
     <li>It needs an Apple silicon Mac with macOS 14 or later.</li>
-    <li>On a MacBook Pro M1 Pro, text arrives 1.2 to 1.7 seconds after you release the key, for anything up to 30 seconds of speech. A 46-second dictation took about 4 seconds.</li>
-    <li>It was built for Polish, English, and the two mixed in one sentence. Whisper handles many other languages.</li>
+    <li>Dictations longer than 30 seconds take longer: 46 seconds of speech took about 4 seconds.</li>
     <li>The cleanup step has unit tests but has not yet been run against the live API.</li>
 </ul>
 
 <h2 id="build">Build it</h2>
-<p>There are two ways to get it.</p>
-<h3>Build this app</h3>
-<ol class="steps">
-    <li>Clone the repository.</li>
-    <li>Run the build script. It compiles, signs with your Apple Development certificate, and installs the app.</li>
-    <li>Open Dyktando and grant Microphone and Accessibility when it asks.</li>
-</ol>
-<pre>git clone https://github.com/ui-d/dyktando.git
+<section class="row" style="margin-top: var(--line)">
+    <div>
+        <h3 style="margin-top:0">Build this app</h3>
+        <ol class="steps">
+            <li>Clone the repository.</li>
+            <li>Run the build script. It compiles, signs with your Apple Development certificate, and installs.</li>
+            <li>Open Dyktando and grant Microphone and Accessibility.</li>
+        </ol>
+        <pre>git clone https://github.com/ui-d/dyktando.git
 cd dyktando
 scripts/build-app.sh</pre>
-
-<h3>Or have Claude build you your own</h3>
-<p>The repository includes the prompt this app was built from, with what went wrong along the way written into it. Fill in your languages and your filler words, paste it into Claude Code in an empty folder, and you get a dictation app made for the way you speak.</p>
-<div class="actions">
-    <a class="button primary" href="https://github.com/ui-d/dyktando">Get it on GitHub</a>
-    <a class="button" href="https://github.com/ui-d/dyktando/blob/main/docs/BUILD_PROMPT.md">Read the prompt that built it</a>
-</div>
+    </div>
+    <div>
+        <h3 style="margin-top:0">Or have Claude build you your own</h3>
+        <p>The repository includes the prompt this app was built from, with what went wrong along the way written into it. Fill in your languages and filler words, paste it into Claude Code in an empty folder, and you get a dictation app made for the way you speak.</p>
+        <div class="actions">
+            <a class="button primary" href="https://github.com/ui-d/dyktando">Get it on GitHub</a>
+            <a class="button" href="https://github.com/ui-d/dyktando/blob/main/docs/BUILD_PROMPT.md">Read the prompt</a>
+        </div>
+    </div>
+</section>
 
 </main>
 
