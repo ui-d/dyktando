@@ -1,18 +1,13 @@
 import DyktandoCore
 import Foundation
 
-/// One archive entry with a stable identity: its position in the file.
-struct HistoryItem: Identifiable, Sendable {
-    let id: Int
-    let entry: HistoryEntry
-}
-
 /// Loads the archive and runs the History window's search off the main thread.
 @MainActor
 final class HistoryModel: ObservableObject {
     @Published private(set) var total = 0
-    @Published private(set) var results: [HistoryItem] = []
+    @Published private(set) var results: [ArchivedEntry] = []
     @Published private(set) var appNames: [String] = []
+    @Published private(set) var lastError: String?
     @Published var text = "" { didSet { search(debounced: true) } }
     @Published var app: String? { didSet { search(debounced: false) } }
     @Published var period: HistoryPeriod = .all { didSet { search(debounced: false) } }
@@ -21,7 +16,7 @@ final class HistoryModel: ObservableObject {
     private static let typingPause = Duration.milliseconds(150)
 
     private let store: HistoryStore
-    private var items: [HistoryItem] = []
+    private var items: [ArchivedEntry] = []
     private var loadTask: Task<Void, Never>?
     private var searchTask: Task<Void, Never>?
 
@@ -32,12 +27,35 @@ final class HistoryModel: ObservableObject {
     func reload() {
         loadTask?.cancel()
         loadTask = Task {
-            let entries = await store.entries()
+            let archived = await store.archived()
             guard !Task.isCancelled else { return }
-            items = entries.enumerated().map { HistoryItem(id: $0.offset, entry: $0.element) }
-            total = entries.count
-            appNames = HistoryQuery.appNames(in: entries)
+            items = archived
+            total = archived.count
+            appNames = HistoryQuery.appNames(in: archived.map(\.entry))
+            // A filter for an app that no longer has entries would hide everything.
+            if let app, !appNames.contains(app) { self.app = nil }
             search(debounced: false)
+        }
+    }
+
+    func delete(_ item: ArchivedEntry) {
+        change { try await $0.remove(item) }
+    }
+
+    func deleteAll() {
+        change { try await $0.removeAll() }
+    }
+
+    private func change(_ operation: @escaping (HistoryStore) async throws -> Any) {
+        Task {
+            do {
+                _ = try await operation(store)
+                lastError = nil
+            } catch {
+                lastError = error.localizedDescription
+            }
+            // Line numbers shift after a deletion, so always load them again.
+            reload()
         }
     }
 

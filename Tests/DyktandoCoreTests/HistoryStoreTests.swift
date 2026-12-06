@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 @testable import DyktandoCore
@@ -124,5 +125,128 @@ import Testing
 
     @Test func emptyStoreHasNoEntries() async {
         #expect(await HistoryStore(url: url).entries().isEmpty)
+    }
+
+    // MARK: Encryption
+
+    private let cipher = HistoryCipher(key: SymmetricKey(size: .bits256))
+
+    @Test func encryptedStoreRoundTripsWithoutPlaintextOnDisk() async throws {
+        let store = HistoryStore(url: url, cipher: cipher)
+        try await store.append(entry("sekret pierwszy", cleaned: "Sekret pierwszy."))
+        try await store.append(entry("drugi"))
+        #expect(await store.entries().map(\.rawText) == ["sekret pierwszy", "drugi"])
+        let contents = try String(contentsOf: url, encoding: .utf8)
+        #expect(!contents.contains("sekret"))
+        #expect(contents.split(separator: "\n").allSatisfy { $0.hasPrefix("enc1:") })
+    }
+
+    @Test func encryptedStoreStillReadsOlderPlaintextLines() async throws {
+        try await HistoryStore(url: url).append(entry("plain"))
+        let store = HistoryStore(url: url, cipher: cipher)
+        try await store.append(entry("sealed"))
+        #expect(await store.entries().map(\.rawText) == ["plain", "sealed"])
+    }
+
+    @Test func linesSealedWithAnotherKeyAreSkipped() async throws {
+        try await HistoryStore(url: url, cipher: HistoryCipher(key: SymmetricKey(size: .bits256))).append(entry("theirs"))
+        let store = HistoryStore(url: url, cipher: cipher)
+        try await store.append(entry("mine"))
+        #expect(await store.entries().map(\.rawText) == ["mine"])
+        #expect(await HistoryStore(url: url).entries().isEmpty)
+    }
+
+    @Test func sealingPlaintextLinesKeepsEntriesOrderAndPermissions() async throws {
+        let plain = HistoryStore(url: url)
+        try await plain.append(entry("one"))
+        try await plain.append(entry("two"))
+        let store = HistoryStore(url: url, cipher: cipher)
+        try await store.append(entry("three"))
+
+        #expect(try await store.sealPlaintextLines() == 2)
+        #expect(try await store.sealPlaintextLines() == 0)
+        #expect(await store.entries().map(\.rawText) == ["one", "two", "three"])
+        let contents = try String(contentsOf: url, encoding: .utf8)
+        #expect(!contents.contains("rawText"))
+        let permissions = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+        #expect(permissions == 0o600)
+    }
+
+    @Test func sealingKeepsFieldsThisVersionDoesNotKnow() async throws {
+        let line = #"{"date":"2027-01-15T08:00:00Z","futureField":"keep me","rawText":"old","timings":{"audioStop":0.01,"paste":0.005,"transcription":1.2}}"#
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try (line + "\n").write(to: url, atomically: true, encoding: .utf8)
+        #expect(try await HistoryStore(url: url, cipher: cipher).sealPlaintextLines() == 1)
+        let sealed = try #require(try Data(contentsOf: url).split(separator: UInt8(ascii: "\n")).first)
+        #expect(cipher.open(Data(sealed)) == Data(line.utf8))
+    }
+
+    @Test func knowsWhetherTheFileHoldsEncryptedLines() async throws {
+        #expect(!HistoryStore.containsSealedLines(at: url))
+        try await HistoryStore(url: url).append(entry("plain"))
+        #expect(!HistoryStore.containsSealedLines(at: url))
+        try await HistoryStore(url: url, cipher: cipher).append(entry("sealed"))
+        #expect(HistoryStore.containsSealedLines(at: url))
+    }
+
+    @Test func leftoverTemporaryFilesAreRemoved() async throws {
+        let store = HistoryStore(url: url, cipher: cipher)
+        try await store.append(entry("one"))
+        let leftover = url.deletingLastPathComponent().appendingPathComponent(".history.jsonl.ABC")
+        try Data("old plaintext".utf8).write(to: leftover)
+        _ = try await store.sealPlaintextLines()
+        #expect(!FileManager.default.fileExists(atPath: leftover.path))
+        try Data("old plaintext".utf8).write(to: leftover)
+        try await store.removeAll()
+        #expect(!FileManager.default.fileExists(atPath: leftover.path))
+    }
+
+    @Test func sealingLeavesUnreadableLinesAlone() async throws {
+        try await HistoryStore(url: url).append(entry("good"))
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data("not json\n".utf8))
+        try handle.close()
+        let store = HistoryStore(url: url, cipher: cipher)
+        #expect(try await store.sealPlaintextLines() == 1)
+        #expect(try String(contentsOf: url, encoding: .utf8).contains("not json"))
+    }
+
+    @Test func sealingWithoutACipherDoesNothing() async throws {
+        let store = HistoryStore(url: url)
+        try await store.append(entry("plain"))
+        #expect(try await store.sealPlaintextLines() == 0)
+        #expect(try String(contentsOf: url, encoding: .utf8).contains("plain"))
+    }
+
+    // MARK: Deleting
+
+    @Test func removingOneEntryKeepsTheOthers() async throws {
+        let store = HistoryStore(url: url, cipher: cipher)
+        for text in ["one", "two", "three"] { try await store.append(entry(text)) }
+        let archived = await store.archived()
+        #expect(archived.map(\.id) == [0, 1, 2])
+        #expect(try await store.remove(archived[1]))
+        #expect(await store.entries().map(\.rawText) == ["one", "three"])
+        let permissions = try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? Int
+        #expect(permissions == 0o600)
+    }
+
+    @Test func removingAStaleEntryChangesNothing() async throws {
+        let store = HistoryStore(url: url)
+        for text in ["one", "two"] { try await store.append(entry(text)) }
+        let stale = ArchivedEntry(id: 1, entry: entry("something else"))
+        #expect(try await store.remove(stale) == false)
+        #expect(try await store.remove(ArchivedEntry(id: 9, entry: entry("one"))) == false)
+        #expect(await store.entries().count == 2)
+    }
+
+    @Test func removingAllDeletesTheFile() async throws {
+        let store = HistoryStore(url: url)
+        try await store.append(entry("one"))
+        try await store.removeAll()
+        #expect(await store.entries().isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        try await store.removeAll()
     }
 }

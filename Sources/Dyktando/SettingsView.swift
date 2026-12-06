@@ -1,6 +1,7 @@
 import AppKit
 import DyktandoCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
@@ -77,15 +78,32 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section("History") {
+                Toggle("Keep a history of dictations", isOn: $settings.historyEnabled)
+                Text("Each dictation is saved with the app and window title it went to. Stored only on this Mac, encrypted with a key in your Keychain.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                LabeledContent("Never save dictations in") {
+                    VStack(alignment: .trailing, spacing: 6) {
+                        ForEach(settings.excludedApps) { app in
+                            HStack {
+                                Text(app.name)
+                                Button("Remove") {
+                                    settings.excludedApps = ExcludedApp.removing(app, from: settings.excludedApps)
+                                }
+                                .controlSize(.small)
+                            }
+                        }
+                        Button("Add App…", action: addExcludedApp)
+                    }
+                }
+            }
+
             Section("General") {
                 Toggle("Launch at login", isOn: Binding(get: { loginItem.isEnabled }, set: loginItem.setEnabled))
                 if let error = loginItem.lastError {
                     Text(error).font(.callout).foregroundStyle(.red)
                 }
-                Toggle("Keep a history of dictations", isOn: $settings.historyEnabled)
-                Text("Each dictation is saved with the app and window title it went to. Stored only on this Mac, in history.jsonl.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -97,6 +115,23 @@ struct SettingsView: View {
     private func saveKey() {
         apiKey.save(keyDraft)
         keyDraft = ""
+    }
+
+    private func addExcludedApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Exclude"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let bundle = Bundle(url: url), let bundleID = bundle.bundleIdentifier else {
+            let alert = NSAlert()
+            alert.messageText = "This app has no bundle identifier, so it cannot be excluded."
+            alert.runModal()
+            return
+        }
+        let name = url.deletingPathExtension().lastPathComponent
+        settings.excludedApps = ExcludedApp.adding(ExcludedApp(bundleID: bundleID, name: name), to: settings.excludedApps)
     }
 
     private func open(_ file: TermListFile) {

@@ -2,7 +2,10 @@ import Foundation
 import Security
 
 public protocol SecretStore: Sendable {
+    /// The secret, or nil when reading fails for any reason.
     func read() -> String?
+    /// The secret, or nil only when none is stored. Other failures are thrown.
+    func load() throws -> String?
     func save(_ secret: String) throws
     func delete() throws
 }
@@ -16,9 +19,10 @@ public struct KeychainError: Error, LocalizedError, Equatable {
     }
 }
 
-/// Stores one secret (the Anthropic API key) as a generic password in the login keychain.
+/// Stores one secret as a generic password in the login keychain.
 public struct KeychainStore: SecretStore {
     public static let apiKey = KeychainStore(service: "work.letdawid.dyktando", account: "anthropic-api-key")
+    public static let historyKey = KeychainStore(service: "work.letdawid.dyktando", account: "history-key")
 
     private let service: String
     private let account: String
@@ -37,14 +41,20 @@ public struct KeychainStore: SecretStore {
     }
 
     public func read() -> String? {
+        try? load()
+    }
+
+    public func load() throws -> String? {
         var query = baseQuery
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-              let data = item as? Data
-        else { return nil }
-        return String(data: data, encoding: .utf8)
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = item as? Data, let secret = String(data: data, encoding: .utf8) else {
+            throw KeychainError(status: status == errSecSuccess ? errSecDecode : status)
+        }
+        return secret
     }
 
     public func save(_ secret: String) throws {

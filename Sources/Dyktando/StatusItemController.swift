@@ -8,6 +8,9 @@ final class StatusItemController: NSObject {
     private let copyLastItem = NSMenuItem(title: "Copy Last Dictation", action: nil, keyEquivalent: "c")
     private let onCopyLast: () -> Void
     private let onShowHistory: () -> Void
+    private let onOffTheRecordChange: (Bool) -> Void
+    private let offTheRecordItem = NSMenuItem(title: "Off the Record", action: nil, keyEquivalent: "")
+    private var offTheRecord = false
     private let onShowSettings: () -> Void
     private let onShowPermissions: () -> Void
     private var hotkeyName: String
@@ -17,12 +20,14 @@ final class StatusItemController: NSObject {
         hotkeyName: String,
         onCopyLast: @escaping () -> Void,
         onShowHistory: @escaping () -> Void,
+        onOffTheRecordChange: @escaping (Bool) -> Void,
         onShowSettings: @escaping () -> Void,
         onShowPermissions: @escaping () -> Void
     ) {
         self.hotkeyName = hotkeyName
         self.onCopyLast = onCopyLast
         self.onShowHistory = onShowHistory
+        self.onOffTheRecordChange = onOffTheRecordChange
         self.onShowSettings = onShowSettings
         self.onShowPermissions = onShowPermissions
         super.init()
@@ -44,6 +49,12 @@ final class StatusItemController: NSObject {
         let history = NSMenuItem(title: "History…", action: #selector(showHistory), keyEquivalent: "y")
         history.target = self
         menu.addItem(history)
+
+        offTheRecordItem.target = self
+        offTheRecordItem.action = #selector(toggleOffTheRecord)
+        offTheRecordItem.toolTip = "Dictate without saving to History. Turns off when Dyktando restarts."
+        menu.addItem(offTheRecordItem)
+        menu.addItem(.separator())
 
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
@@ -73,7 +84,8 @@ final class StatusItemController: NSObject {
         case .modelFailed(let reason):
             (style, text) = (nil, "Model failed: \(reason)")
         case .idle:
-            (style, text) = (.idle, "Ready — hold \(hotkeyName) to dictate")
+            let suffix = offTheRecord ? " (off the record)" : ""
+            (style, text) = (.idle, "Ready — hold \(hotkeyName) to dictate\(suffix)")
         case .recording:
             (style, text) = (.recording, "Recording…")
         case .processing:
@@ -95,6 +107,13 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func copyLast() { onCopyLast() }
+    @objc private func toggleOffTheRecord() {
+        offTheRecord.toggle()
+        offTheRecordItem.state = offTheRecord ? .on : .off
+        onOffTheRecordChange(offTheRecord)
+        update(phase: phase)
+    }
+
     @objc private func showHistory() { onShowHistory() }
     @objc private func showSettings() { onShowSettings() }
     @objc private func showPermissions() { onShowPermissions() }

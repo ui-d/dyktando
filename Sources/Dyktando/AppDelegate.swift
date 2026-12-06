@@ -8,8 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = AppSettings()
     private let apiKey = APIKeyModel()
     private let loginItem = LoginItem()
-    private let history = HistoryStore()
-    private lazy var dictation = DictationController(settings: settings, apiKey: apiKey, history: history)
+    private let historyAccess = HistoryAccess.open()
+    private lazy var dictation = DictationController(settings: settings, apiKey: apiKey, history: historyAccess.store)
     private var settingsWindow: SettingsWindowController?
     private var historyWindow: HistoryWindowController?
     private var subscriptions = Set<AnyCancellable>()
@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             hotkeyName: settings.hotkey.name,
             onCopyLast: { [weak self] in self?.dictation.copyLastDictation() },
             onShowHistory: { [weak self] in self?.showHistory() },
+            onOffTheRecordChange: { [weak self] isOn in self?.dictation.offTheRecord = isOn },
             onShowSettings: { [weak self] in self?.showSettings() },
             onShowPermissions: { [weak self] in self?.showOnboarding() }
         )
@@ -59,6 +60,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         permissions.startPolling()
 
         dictation.loadModel()
+        historyAccess.sealOlderEntries()
+        if historyAccess.store == nil, settings.historyEnabled {
+            showHistoryUnavailable()
+        }
 
         if !permissions.allGranted {
             showOnboarding()
@@ -72,9 +77,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showHistory() {
-        let controller = historyWindow ?? HistoryWindowController(store: history)
+        guard let store = historyAccess.store else {
+            showHistoryUnavailable()
+            return
+        }
+        let controller = historyWindow ?? HistoryWindowController(store: store)
         historyWindow = controller
         controller.show()
+    }
+
+    private func showHistoryUnavailable() {
+        let alert = NSAlert()
+        alert.messageText = "History is unavailable"
+        alert.informativeText = "Dictation works, but nothing is being saved to History. " + (historyAccess.error ?? "")
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 
     private func showOnboarding() {

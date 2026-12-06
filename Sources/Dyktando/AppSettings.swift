@@ -14,6 +14,7 @@ final class AppSettings: ObservableObject {
         static let inputDeviceUID = "inputDeviceUID"
         static let startSoundEnabled = "startSoundEnabled"
         static let historyEnabled = "historyEnabled"
+        static let excludedApps = "excludedApps"
     }
 
     private let defaults: UserDefaults
@@ -33,6 +34,11 @@ final class AppSettings: ObservableObject {
     /// Append each dictation to history.jsonl.
     @Published var historyEnabled: Bool { didSet { defaults.set(historyEnabled, forKey: Key.historyEnabled) } }
 
+    /// Apps whose dictations are never written to the archive.
+    @Published var excludedApps: [ExcludedApp] {
+        didSet { defaults.set(try? JSONEncoder().encode(excludedApps), forKey: Key.excludedApps) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let storedKeyCode = defaults.object(forKey: Key.hotkey) as? Int
@@ -45,5 +51,7 @@ final class AppSettings: ObservableObject {
         inputDeviceUID = defaults.string(forKey: Key.inputDeviceUID)
         startSoundEnabled = defaults.object(forKey: Key.startSoundEnabled) as? Bool ?? true
         historyEnabled = defaults.object(forKey: Key.historyEnabled) as? Bool ?? true
+        excludedApps = defaults.data(forKey: Key.excludedApps)
+            .flatMap { try? JSONDecoder().decode([ExcludedApp].self, from: $0) } ?? ExcludedApp.defaults
     }
 }

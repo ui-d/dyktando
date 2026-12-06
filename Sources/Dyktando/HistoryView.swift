@@ -4,6 +4,7 @@ import SwiftUI
 
 struct HistoryView: View {
     @ObservedObject var model: HistoryModel
+    @State private var confirmingDeleteAll = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,7 +33,7 @@ struct HistoryView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List(model.results) { item in
-                    HistoryRow(entry: item.entry)
+                    HistoryRow(entry: item.entry) { model.delete(item) }
                 }
             }
 
@@ -42,18 +43,32 @@ struct HistoryView: View {
                 Text("\(model.results.count) of \(model.total) dictations")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                if let error = model.lastError {
+                    Text(error).font(.callout).foregroundStyle(.red).lineLimit(1)
+                }
                 Spacer()
+                Button("Delete All…", role: .destructive) { confirmingDeleteAll = true }
+                    .disabled(model.total == 0)
                 Button("Reload", action: model.reload)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
         .frame(minWidth: 560, minHeight: 360)
+        .confirmationDialog(
+            "Delete all \(model.total) saved dictations?",
+            isPresented: $confirmingDeleteAll
+        ) {
+            Button("Delete All", role: .destructive, action: model.deleteAll)
+        } message: {
+            Text("This cannot be undone.")
+        }
     }
 }
 
 private struct HistoryRow: View {
     let entry: HistoryEntry
+    let onDelete: () -> Void
 
     private var place: String {
         [entry.context?.appName, entry.context?.windowTitle].compactMap { $0 }.joined(separator: " · ")
@@ -77,6 +92,9 @@ private struct HistoryRow: View {
             Spacer(minLength: 8)
             Button("Copy") { _ = SystemPasteboard().write(string: entry.text) }
                 .controlSize(.small)
+            Button(action: onDelete) { Image(systemName: "trash") }
+                .controlSize(.small)
+                .help("Delete this dictation")
         }
         .padding(.vertical, 3)
     }

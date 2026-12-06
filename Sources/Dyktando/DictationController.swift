@@ -23,6 +23,8 @@ final class DictationController {
 
     var onPhaseChange: ((DictationPhase) -> Void)?
     var onLastDictationChange: ((String?) -> Void)?
+    /// While true, dictation works as usual but nothing is written to the archive.
+    var offTheRecord = false
     /// Input level (0...1) while recording, delivered on the main actor.
     var onLevel: ((Float) -> Void)?
 
@@ -34,7 +36,8 @@ final class DictationController {
     private let inserter = PasteboardInserter(pasteboard: SystemPasteboard(), keystroke: SystemPasteKeystroke())
     private let cleanupClient = CleanupClient()
     private let silenceGate = SilenceGate()
-    private let history: HistoryStore
+    /// Nil when the archive key could not be read; nothing is archived then.
+    private let history: HistoryStore?
     private let dictionaryFile = TermListFile.dictionary
     private let blocklistFile = TermListFile.blocklist
     /// Starting and stopping the audio engine can take hundreds of milliseconds (longer with
@@ -44,7 +47,7 @@ final class DictationController {
     private var hotkeyState: HotkeyStateMachine.State = .idle
     private var isCapturing = false
 
-    init(settings: AppSettings, apiKey: APIKeyModel, history: HistoryStore) {
+    init(settings: AppSettings, apiKey: APIKeyModel, history: HistoryStore?) {
         self.settings = settings
         self.apiKey = apiKey
         self.history = history
@@ -245,7 +248,15 @@ final class DictationController {
             paste: Date().timeIntervalSince(pasteStarted)
         )
         Log.pipeline.notice("Dictation: \(timings.summary, privacy: .public)")
-        if settings.historyEnabled {
+        let policy = ArchivePolicy(
+            historyEnabled: settings.historyEnabled,
+            offTheRecord: offTheRecord,
+            excludedApps: settings.excludedApps
+        )
+        // Read the frontmost app once, and check it before reading the window title, so an
+        // excluded app is never queried and the policy and the entry describe the same app.
+        let frontApp = NSWorkspace.shared.frontmostApplication
+        if let history, policy.shouldArchive(bundleID: frontApp?.bundleIdentifier) {
             // Read right after the paste: late enough not to delay the text, early enough that
             // the window that received it still has focus.
             let entry = HistoryEntry(
@@ -253,9 +264,9 @@ final class DictationController {
                 rawText: raw,
                 cleanedText: cleanedText,
                 timings: timings,
-                context: FocusContext.capture()
+                context: frontApp.map(FocusContext.capture)
             )
-            Task { [history] in
+            Task {
                 do {
                     try await history.append(entry)
                 } catch {

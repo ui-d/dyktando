@@ -10,13 +10,12 @@ enum FocusContext {
     /// Window titles can be long (whole email subjects or paths); keep the archive lines bounded.
     private static let maxTitleLength = 300
 
-    /// The frontmost app and the title of its focused window. Usually takes a few milliseconds,
-    /// but can block for up to twice `messagingTimeout` when the app is unresponsive, so call it
-    /// after the paste, never before.
+    /// The app and the title of its focused window. Usually takes a few milliseconds, but can
+    /// block for up to twice `messagingTimeout` when the app is unresponsive, so call it after
+    /// the paste, never before.
     @MainActor
-    static func capture() -> DictationContext? {
-        guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
-        return DictationContext(
+    static func capture(_ app: NSRunningApplication) -> DictationContext {
+        DictationContext(
             appName: app.localizedName,
             bundleID: app.bundleIdentifier,
             windowTitle: windowTitle(of: app.processIdentifier)

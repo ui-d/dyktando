@@ -33,7 +33,17 @@ The menu bar icon shows what the app is doing:
 
 ## History
 
-Open **History…** from the menu bar icon to search everything you have dictated. Type words to match the text or the window title, pick an app, or limit the list to today, the last 7 days, or the last 30 days. Each entry has a Copy button.
+Open **History…** from the menu bar icon to search everything you have dictated. Type words to match the text or the window title, pick an app, or limit the list to today, the last 7 days, or the last 30 days. Each entry has a Copy button and a delete button; **Delete All…** empties the archive.
+
+Three ways to keep something out of the archive:
+
+- **Excluded apps.** Dictations pasted into the apps listed in Settings are never saved. Password managers are on the list by default.
+- **Off the Record.** Tick it in the menu to dictate without saving. It turns off again when Dyktando restarts.
+- **The History switch** in Settings turns saving off entirely.
+
+In all three cases dictation itself works as usual.
+
+Two limits to know about. Apps are excluded by their identity, so a password manager used inside a browser is not covered; use Off the Record there. And entries saved by versions before 0.6 were plaintext: they are encrypted on first launch, but older backups of the file (for example in Time Machine) still hold the plaintext.
 
 The window title is read through the Accessibility permission the app already has. Dyktando does not read the window's contents or the page address.
 
@@ -46,7 +56,7 @@ The window title is read through the Accessibility permission the app already ha
 - **Audio** is held in memory only, transcribed on your Mac, and discarded. It is never written to disk or sent anywhere.
 - **Cleanup is optional.** When it is on, the transcript text is sent to the Anthropic API. When it is off, or you have not entered an API key, nothing leaves your Mac.
 - **The API key** is stored in the macOS Keychain and entered only in the Settings window.
-- **History** is a local file readable only by your user account. It holds every dictation with the time, the app, and the window title it was pasted into. It is not encrypted yet, and nothing reads it but Dyktando. You can turn it off.
+- **History** holds every dictation with the time, the app, and the window title it was pasted into. The file is encrypted with a key kept in your Keychain and is readable only by your user account. You can turn it off, exclude apps, go off the record, and delete entries.
 - There is no account, no telemetry, and no sync.
 
 ## Features
@@ -132,7 +142,8 @@ To sign with a different identity, set `DYKTANDO_SIGN_IDENTITY` to its name befo
 | Whisper hint | Passes your dictionary to Whisper; about 1 s slower |
 | Cleanup | Sends the transcript to Claude Haiku for punctuation and filler removal |
 | Launch at login | Starts Dyktando when you log in |
-| History | Saves every dictation, with its app and window title, in a local file |
+| History | Saves every dictation, with its app and window title, in an encrypted local file |
+| Never save dictations in | Apps whose dictations are kept out of the archive |
 
 ## Your files
 
@@ -142,7 +153,7 @@ Everything lives in `~/Library/Application Support/Dyktando/`:
 |---|---|
 | `dictionary.txt` | Terms to spell exactly, one per line. Open it from Settings. |
 | `blocklist.txt` | Phrases Whisper tends to invent, one per line. |
-| `history.jsonl` | Every dictation with its time, app, window title, raw and cleaned text, and timings. One JSON object per line. |
+| `history.jsonl` | Every dictation with its time, app, window title, raw and cleaned text, and timings. One encrypted entry per line; read it in the History window. |
 | `models/` | The downloaded speech model. |
 
 The dictionary ships with the author's own terms. Replace them with yours; changes apply to the next dictation.
