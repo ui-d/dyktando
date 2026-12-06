@@ -71,6 +71,14 @@ final class Stopwatch: NSObject, NSApplicationDelegate, NSWindowDelegate, NSText
         textView = NSTextView(frame: scroll.bounds)
         textView.autoresizingMask = [.width]
         textView.font = .systemFont(ofSize: 14)
+        // Corrections the system makes after the text arrives would count as late text.
+        textView.isAutomaticSpellingCorrectionEnabled = false
+        textView.isAutomaticTextReplacementEnabled = false
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.isAutomaticTextCompletionEnabled = false
+        textView.isContinuousSpellCheckingEnabled = false
+        textView.isGrammarCheckingEnabled = false
         textView.delegate = self
         scroll.documentView = textView
 
