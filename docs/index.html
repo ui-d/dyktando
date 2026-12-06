@@ -16,6 +16,17 @@
       direction: ltr;
       vertical-align: middle;
     }
+    /* A pointer at the fn key, so it reads as something to press. Gone after the first press. */
+    .fn-hint { display: flex; align-items: flex-end; gap: 6px; height: 34px; color: #781F00; font-family: "PT Sans", sans-serif; font-weight: 700; font-size: 14px; line-height: 18px; }
+    .fn-hint svg { width: 30px; height: 34px; flex: none; margin-left: 14px; }
+    .fn-hint span { padding-bottom: 14px; }
+    .fn-used .fn-hint { visibility: hidden; }
+    @keyframes fn-pulse { from { box-shadow: 0 0 0 0 rgba(120, 31, 0, 0.35); } to { box-shadow: 0 0 0 14px rgba(120, 31, 0, 0); } }
+    @keyframes fn-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+    #fn-key-btn { border-color: #781F00; animation: fn-pulse 1.8s ease-out infinite; }
+    .fn-hint svg { animation: fn-nudge 1.8s ease-in-out infinite; }
+    .fn-used #fn-key-btn { animation: none; border-color: #DEC0B7; }
+    @media (prefers-reduced-motion: reduce) { #fn-key-btn, .fn-hint svg { animation: none; } }
   </style>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-surface-variant selection:text-light-on-surface">
@@ -92,7 +103,11 @@
 
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">
                 <!-- Tactile fn keycap -->
-                <div class="sm:col-span-4 flex flex-col justify-between gap-3">
+                <div id="fn-key-area" class="sm:col-span-4 flex flex-col justify-between gap-3">
+                  <div class="fn-hint" aria-hidden="true">
+                    <svg viewBox="0 0 30 34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M26 3C12 4 7 13 8 29"></path><path d="M2 22l6 8 7-7"></path></svg>
+                    <span>Press and hold</span>
+                  </div>
                   <button id="fn-key-btn" type="button" aria-pressed="false" class="group flex flex-col justify-between p-4 min-h-[132px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant border-b-4 hover:border-light-primary active:translate-y-0.5 active:border-b transition-all duration-key-press ease-key-press text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
                     <div class="flex items-center justify-between w-full">
                       <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">hold</span>
@@ -823,6 +838,8 @@ scripts/build-app.sh</code></pre>
         }
 
         fnBtn.addEventListener('click', function () {
+          var area = document.getElementById('fn-key-area');
+          if (area) area.classList.add('fn-used');
           if (timer) clearTimeout(timer);
           startDictation();
           timer = setTimeout(finishDictation, 650);
