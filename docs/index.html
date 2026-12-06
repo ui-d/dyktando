@@ -16,14 +16,18 @@
       direction: ltr;
       vertical-align: middle;
     }
-    /* The four claims under the hero: icon tile, a serif title with weight, one sentence. */
-    .pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 32px; }
+    /* The four claims under the hero: the original row of icon and title, with more weight. */
+    .pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; padding-top: 36px; }
     @media (max-width: 1023px) { .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 559px) { .pillars { grid-template-columns: 1fr; } }
-    .pillar { display: flex; flex-direction: column; align-items: flex-start; }
-    .pillar-icon { width: 52px; height: 52px; border-radius: 12px; background: #FCDCD3; color: #781F00; font-size: 30px; display: flex; align-items: center; justify-content: center; }
-    .pillar h2 { font-family: "Newsreader", serif; font-weight: 500; font-size: 28px; line-height: 34px; letter-spacing: -0.4px; color: #1F1B17; margin-top: 18px; }
-    .pillar p { font-size: 16px; line-height: 24px; color: #57423C; margin-top: 8px; max-width: 30ch; text-wrap: pretty; }
+    .pillar { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; align-content: start; }
+    .pillar-icon { width: 46px; height: 46px; fill: none; stroke: #A2604C; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .pillar-icon .tint { fill: #FCE9E2; }
+    .pillar-icon .solid { fill: #A2604C; stroke: none; }
+    .pillar-icon .hole { fill: #FFF8F5; }
+    .pillar-icon .dash { stroke-dasharray: 2 2.6; stroke-width: 1.1; }
+    .pillar h2 { font-family: "PT Sans", sans-serif; font-weight: 700; font-size: 22px; line-height: 28px; letter-spacing: -0.2px; color: #1F1B17; }
+    .pillar p { grid-column: 1 / -1; font-size: 16px; line-height: 24px; color: #57423C; margin-top: 10px; max-width: 32ch; text-wrap: pretty; }
     /* A pointer at the fn key, so it reads as something to press. Gone after the first press. */
     .fn-hint { display: flex; align-items: flex-end; gap: 6px; height: 34px; color: #781F00; font-family: "PT Sans", sans-serif; font-weight: 700; font-size: 14px; line-height: 18px; }
     .fn-hint svg { width: 30px; height: 34px; flex: none; margin-left: 14px; }
@@ -167,22 +171,22 @@
         <!-- 4-Pillar Value Strip -->
         <div class="pillars mt-14 pt-10 border-t border-light-outline-variant">
           <div class="pillar">
-            <span class="pillar-icon material-symbols-outlined" aria-hidden="true">memory</span>
+            <svg class="pillar-icon" viewBox="0 0 64 64" aria-hidden="true"><rect class="tint" x="12" y="14" width="40" height="27" rx="3"/><rect class="hole" x="15" y="17" width="34" height="21" rx="1.5"/><path d="M20 26.5v2M23 24.5v6M26 22.5v10M29 25.0v5M32 20.5v14M35 23.5v8M38 22.0v11M41 25.5v4M44 26.5v2"/><path class="tint" d="M6 49h52l-4-8H10z"/><path d="M27 45.5h10M14 44.500h3M47 44.500h3"/><path class="hole" d="M49 11a3.5 3.5 0 0 1 .5-7 5 5 0 0 1 9.5 1.5 3 3 0 0 1-.5 5.500z"/><path d="M47.5 13L60 1.5"/></svg>
             <h2>Local-first</h2>
             <p>Speech is recognised on your Mac, and your dictations are stored there. Your voice is never sent anywhere.</p>
           </div>
           <div class="pillar">
-            <span class="pillar-icon material-symbols-outlined" aria-hidden="true">sell</span>
+            <svg class="pillar-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M18.5 17.500C12 12 11 5 19 3"/><path class="tint" d="M10 14a4 4 0 0 1 4-4h17l25 25a4 4 0 0 1 0 5.700L40.7 56a4 4 0 0 1-5.7 0L10 31z"/><path class="dash" d="M15 17a2 2 0 0 1 2-2h12l22.5 22.5-13.5 13.500L15 29z"/><circle class="hole" cx="20" cy="20" r="3"/><ellipse class="hole" cx="37" cy="37" rx="5" ry="7" transform="rotate(-45 37 37)"/><path d="M30.5 43.500l13-13"/><path d="M53 7v8M49 11h8M8 42v6M5 45h6"/><circle class="solid" cx="59" cy="22" r="1"/></svg>
             <h2>Free</h2>
             <p>Open source under the MIT license. No account and no subscription.</p>
           </div>
           <div class="pillar">
-            <span class="pillar-icon material-symbols-outlined" aria-hidden="true">encrypted</span>
+            <svg class="pillar-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="38" height="12" rx="2.5"/><path d="M22 10h10M45 10h7"/><rect class="tint" x="13" y="13" width="38" height="12" rx="2.5"/><path d="M17 17h8M40 17h7"/><rect class="tint" x="8" y="20" width="40" height="36" rx="3.5"/><circle class="solid" cx="14" cy="27" r="1.5"/><path d="M19 27h14M40 27h3M13 34h24M13 39h17M13 44h10M13 49h14"/><rect class="hole" x="36" y="42" width="20" height="15" rx="3"/><path d="M40.5 42v-4a5.5 5.5 0 0 1 11 0v4"/><circle class="solid" cx="46" cy="48" r="1.6"/><path d="M46 49.500v3"/></svg>
             <h2>Remembers</h2>
             <p>Every dictation is kept in an encrypted archive you can search.</p>
           </div>
           <div class="pillar">
-            <span class="pillar-icon material-symbols-outlined" aria-hidden="true">smart_toy</span>
+            <svg class="pillar-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8.500V14"/><circle class="hole" cx="32" cy="6" r="2.5"/><rect class="hole" x="6" y="24" width="6" height="10" rx="2"/><rect class="hole" x="52" y="24" width="6" height="10" rx="2"/><rect class="tint" x="12" y="14" width="40" height="30" rx="8"/><rect class="hole" x="17" y="19" width="30" height="20" rx="5"/><circle cx="25" cy="26.5" r="3.2"/><circle cx="39" cy="26.5" r="3.2"/><circle class="solid" cx="25" cy="26.5" r="1.1"/><circle class="solid" cx="39" cy="26.5" r="1.1"/><path d="M26 34.500h12M29 33v3M32 33v3M35 33v3"/><path d="M27 44v4h10v-4M32 48v6.500M16 57h13.500M34.5 57H48"/><circle class="hole" cx="14" cy="57" r="2.2"/><circle class="hole" cx="32" cy="57" r="2.2"/><circle class="hole" cx="50" cy="57" r="2.2"/><path class="hole" d="M47 1.500h10a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-5l-3 2.500v-2.500h-2a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3z"/><circle class="solid" cx="48.5" cy="6" r=".8"/><circle class="solid" cx="52" cy="6" r=".8"/><circle class="solid" cx="55.5" cy="6" r=".8"/></svg>
             <h2>Agent-ready</h2>
             <p>A built-in MCP server lets Claude Code and other agents search what you said, if you allow it.</p>
           </div>
