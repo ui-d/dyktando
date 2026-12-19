@@ -1,925 +1,242 @@
-<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dyktando: dictation for your Mac that keeps what you say</title>
-  <meta name="description" content="Free, open-source, local-first push-to-talk dictation for macOS. Speech is recognised on your Mac, and every dictation is kept in an encrypted archive that you and your AI agents can search through MCP.">
-  <link rel="stylesheet" href="site.css">
-  <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      line-height: 1 !important;
-      box-sizing: content-box;
-      overflow: hidden;
-      white-space: nowrap;
-      direction: ltr;
-      vertical-align: middle;
-    }
-    /* The four claims under the hero: the original row of icon and title, with more weight. */
-    .pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; padding-top: 36px; }
-    @media (max-width: 1023px) { .pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 559px) { .pillars { grid-template-columns: 1fr; } }
-    .pillar { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; align-content: start; }
-    .pillar-icon { width: 46px; height: 46px; fill: none; stroke: #A2604C; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    .pillar-icon .tint { fill: #FCE9E2; }
-    .pillar-icon .solid { fill: #A2604C; stroke: none; }
-    .pillar-icon .hole { fill: #FFF8F5; }
-    .pillar-icon .dash { stroke-dasharray: 2 2.6; stroke-width: 1.1; }
-    .pillar h2 { font-family: "PT Sans", sans-serif; font-weight: 700; font-size: 22px; line-height: 28px; letter-spacing: -0.2px; color: #1F1B17; }
-    .pillar p { grid-column: 1 / -1; font-size: 16px; line-height: 24px; color: #57423C; margin-top: 10px; max-width: 32ch; text-wrap: pretty; }
-    /* A pointer at the fn key, so it reads as something to press. Gone after the first press. */
-    .fn-hint { display: flex; align-items: flex-end; gap: 6px; height: 34px; color: #781F00; font-family: "PT Sans", sans-serif; font-weight: 700; font-size: 14px; line-height: 18px; }
-    .fn-hint svg { width: 30px; height: 34px; flex: none; margin-left: 14px; }
-    .fn-hint span { padding-bottom: 14px; }
-    .fn-used .fn-hint { visibility: hidden; }
-    @keyframes fn-pulse { from { box-shadow: 0 0 0 0 rgba(120, 31, 0, 0.35); } to { box-shadow: 0 0 0 14px rgba(120, 31, 0, 0); } }
-    @keyframes fn-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
-    #fn-key-btn { border-color: #781F00; animation: fn-pulse 1.8s ease-out infinite; }
-    .fn-hint svg { animation: fn-nudge 1.8s ease-in-out infinite; }
-    .fn-used #fn-key-btn { animation: none; border-color: #DEC0B7; }
-    @media (prefers-reduced-motion: reduce) { #fn-key-btn, .fn-hint svg { animation: none; } }
-  </style>
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Dyktando — Voice typing for Mac</title>
+<meta name="description" content="Hold a key to dictate into any Mac app. Transcribe locally with Whisper and search your encrypted history. Free and open source.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23245bfa'/%3E%3Cpath d='M6 14v4m5-9v14m5-18v22m5-17v12m5-8v4' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="detail.css">
+<link rel="stylesheet" href="motion.css">
+
 </head>
-<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-surface-variant selection:text-light-on-surface">
-  <div class="min-h-screen flex flex-col">
-
-    <!-- Top Navigation -->
-    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
-      <div class="max-w-[1200px] mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
-        <a href="#top" class="inline-flex items-center gap-2.5 text-light-on-surface hover:text-light-primary transition-colors duration-key-press">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="text-light-primary shrink-0">
-            <rect x="2" y="8" width="2.5" height="8" rx="1.25" fill="currentColor"></rect>
-            <rect x="7" y="4" width="2.5" height="16" rx="1.25" fill="currentColor"></rect>
-            <rect x="12" y="2" width="2.5" height="20" rx="1.25" fill="currentColor"></rect>
-            <rect x="17" y="6" width="2.5" height="12" rx="1.25" fill="currentColor"></rect>
-            <rect x="21.5" y="9.5" width="2" height="5" rx="1" fill="currentColor"></rect>
-          </svg>
-          <span data-design-text-token="headline-md" class="font-headline text-headline-md tracking-tight">Dyktando</span>
-        </a>
-
-        <nav aria-label="Primary" class="hidden md:flex items-center gap-8">
-          <a href="#features" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-key-press">Features</a>
-          <a href="#privacy" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-key-press">Privacy</a>
-          <a href="#cost" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-key-press">Cost</a>
-          <a href="#build-it" class="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-key-press">Build it</a>
-        </nav>
-
-        <div class="flex items-center gap-3">
-          <a href="https://github.com/ui-d/dyktando" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-key-press ease-key-press">
-            <span class="material-symbols-outlined text-title-md" aria-hidden="true">code</span>
-            <span data-design-text-token="label-md" class="font-label text-label-md">GitHub</span>
-          </a>
-        </div>
-      </div>
-    </header>
-
-    <main id="top" class="flex-1">
-
-      <!-- Hero Section -->
-      <section class="max-w-[1200px] mx-auto px-4 md:px-6 pt-12 pb-16 md:pt-20 md:pb-20">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-
-          <!-- Hero Left: Copy & CTAs -->
-          <div class="lg:col-span-6 flex flex-col gap-6 pt-2">
-            <div class="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant">
-              <span class="w-2 h-2 rounded-full bg-light-secondary" aria-hidden="true"></span>
-              <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">Local-first · MIT licensed · Apple silicon · macOS 14+</span>
-            </div>
-
-            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">Dictation for your Mac that keeps what you say.</h1>
-
-            <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">Hold a key, speak, release. The text lands where your cursor is, and everything you dictate stays findable, on your Mac.</p>
-
-            <div class="flex flex-wrap items-center gap-4 pt-2">
-              <!-- COMPONENT: button-primary -->
-              <a href="https://github.com/ui-d/dyktando" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-key-press ease-key-press">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">terminal</span>
-                <span data-design-text-token="label-lg" class="font-label text-label-lg">Get it on GitHub</span>
-              </a>
-
-              <!-- COMPONENT: button-secondary -->
-              <a href="https://github.com/ui-d/dyktando/blob/main/docs/BUILD_PROMPT.md" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-key-press ease-key-press">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg">Read the prompt that built it</span>
-              </a>
-            </div>
-          </div>
-
-          <!-- Hero Right: Interactive Mac Simulator -->
-          <div class="lg:col-span-6 flex flex-col gap-4">
-            <div class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 md:p-6">
-              <div class="flex items-center justify-between gap-4 pb-4 mb-4 border-b border-light-outline-variant">
-                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">Interactive preview · does not use your microphone</span>
-                <button id="hero-reset-btn" type="button" class="hidden font-mono text-label-sm text-light-primary hover:underline">Reset</button>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">
-                <!-- Tactile fn keycap -->
-                <div id="fn-key-area" class="sm:col-span-4 flex flex-col justify-between gap-3">
-                  <div class="fn-hint" aria-hidden="true">
-                    <svg viewBox="0 0 30 34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M26 3C12 4 7 13 8 29"></path><path d="M2 22l6 8 7-7"></path></svg>
-                    <span>Press and hold</span>
-                  </div>
-                  <button id="fn-key-btn" type="button" aria-pressed="false" class="group flex flex-col justify-between p-4 min-h-[132px] rounded-lg bg-light-surface-container-lowest border border-light-outline-variant border-b-4 hover:border-light-primary active:translate-y-0.5 active:border-b transition-all duration-key-press ease-key-press text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
-                    <div class="flex items-center justify-between w-full">
-                      <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">hold</span>
-                      <span id="fn-status-dot" class="w-2.5 h-2.5 rounded-full bg-light-outline-variant transition-colors duration-key-press" aria-hidden="true"></span>
-                    </div>
-                    <span data-design-text-token="headline-lg" class="font-mono text-headline-lg text-light-on-surface">fn</span>
-                  </button>
-                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
-                    Click or hold this key for a moment, then release to act out a dictation.
-                  </p>
-                </div>
-
-                <!-- Slack + History Stack -->
-                <div class="sm:col-span-8 flex flex-col gap-3">
-                  <!-- Slack Window -->
-                  <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
-                    <header class="flex items-center justify-between px-4 py-2.5 bg-light-surface-container-low border-b border-light-outline-variant">
-                      <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-light-outline-variant" aria-hidden="true"></span>
-                        <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Slack</span>
-                      </div>
-                      <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">#release</span>
-                    </header>
-                    <div class="p-4 min-h-[76px] flex items-center">
-                      <p id="slack-output" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
-                        Your cursor is here.<span class="inline-block w-0.5 h-4 bg-light-primary align-middle ml-0.5 animate-pulse" aria-hidden="true"></span>
-                      </p>
-                    </div>
-                  </article>
-
-                  <!-- Dyktando History Mini -->
-                  <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
-                    <header class="flex items-center justify-between px-4 py-2.5 bg-light-surface-container-low border-b border-light-outline-variant">
-                      <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Dyktando History</span>
-                      <span id="history-count-badge" data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">0 dictations</span>
-                    </header>
-                    <div class="p-4 min-h-[68px] flex items-center">
-                      <p id="history-mini-output" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
-                        Nothing saved yet. Hold the key.
-                      </p>
-                    </div>
-                  </article>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 4-Pillar Value Strip -->
-        <div class="pillars mt-14 pt-10 border-t border-light-outline-variant">
-          <div class="pillar">
-            <svg class="pillar-icon" viewBox="0 0 64 64" aria-hidden="true"><rect class="tint" x="12" y="14" width="40" height="27" rx="3"/><rect class="hole" x="15" y="17" width="34" height="21" rx="1.5"/><path d="M20 26.5v2M23 24.5v6M26 22.5v10M29 25.0v5M32 20.5v14M35 23.5v8M38 22.0v11M41 25.5v4M44 26.5v2"/><path class="tint" d="M6 49h52l-4-8H10z"/><path d="M27 45.5h10M14 44.500h3M47 44.500h3"/><path class="hole" d="M49 11a3.5 3.5 0 0 1 .5-7 5 5 0 0 1 9.5 1.5 3 3 0 0 1-.5 5.500z"/><path d="M47.5 13L60 1.5"/></svg>
-            <h2>Local-first</h2>
-            <p>Speech is recognised on your Mac, and your dictations are stored there. Your voice is never sent anywhere.</p>
-          </div>
-          <div class="pillar">
-            <svg class="pillar-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M18.5 17.500C12 12 11 5 19 3"/><path class="tint" d="M10 14a4 4 0 0 1 4-4h17l25 25a4 4 0 0 1 0 5.700L40.7 56a4 4 0 0 1-5.7 0L10 31z"/><path class="dash" d="M15 17a2 2 0 0 1 2-2h12l22.5 22.5-13.5 13.500L15 29z"/><circle class="hole" cx="20" cy="20" r="3"/><ellipse class="hole" cx="37" cy="37" rx="5" ry="7" transform="rotate(-45 37 37)"/><path d="M30.5 43.500l13-13"/><path d="M53 7v8M49 11h8M8 42v6M5 45h6"/><circle class="solid" cx="59" cy="22" r="1"/></svg>
-            <h2>Free</h2>
-            <p>Open source under the MIT license. No account and no subscription.</p>
-          </div>
-          <div class="pillar">
-            <svg class="pillar-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="38" height="12" rx="2.5"/><path d="M22 10h10M45 10h7"/><rect class="tint" x="13" y="13" width="38" height="12" rx="2.5"/><path d="M17 17h8M40 17h7"/><rect class="tint" x="8" y="20" width="40" height="36" rx="3.5"/><circle class="solid" cx="14" cy="27" r="1.5"/><path d="M19 27h14M40 27h3M13 34h24M13 39h17M13 44h10M13 49h14"/><rect class="hole" x="36" y="42" width="20" height="15" rx="3"/><path d="M40.5 42v-4a5.5 5.5 0 0 1 11 0v4"/><circle class="solid" cx="46" cy="48" r="1.6"/><path d="M46 49.500v3"/></svg>
-            <h2>Remembers</h2>
-            <p>Every dictation is kept in an encrypted archive you can search.</p>
-          </div>
-          <div class="pillar">
-            <svg class="pillar-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8.500V14"/><circle class="hole" cx="32" cy="6" r="2.5"/><rect class="hole" x="6" y="24" width="6" height="10" rx="2"/><rect class="hole" x="52" y="24" width="6" height="10" rx="2"/><rect class="tint" x="12" y="14" width="40" height="30" rx="8"/><rect class="hole" x="17" y="19" width="30" height="20" rx="5"/><circle cx="25" cy="26.5" r="3.2"/><circle cx="39" cy="26.5" r="3.2"/><circle class="solid" cx="25" cy="26.5" r="1.1"/><circle class="solid" cx="39" cy="26.5" r="1.1"/><path d="M26 34.500h12M29 33v3M32 33v3M35 33v3"/><path d="M27 44v4h10v-4M32 48v6.500M16 57h13.500M34.5 57H48"/><circle class="hole" cx="14" cy="57" r="2.2"/><circle class="hole" cx="32" cy="57" r="2.2"/><circle class="hole" cx="50" cy="57" r="2.2"/><path class="hole" d="M47 1.500h10a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-5l-3 2.500v-2.500h-2a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3z"/><circle class="solid" cx="48.5" cy="6" r=".8"/><circle class="solid" cx="52" cy="6" r=".8"/><circle class="solid" cx="55.5" cy="6" r=".8"/></svg>
-            <h2>Agent-ready</h2>
-            <p>A built-in MCP server lets Claude Code and other agents search what you said, if you allow it.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Features Section -->
-      <section id="features" class="bg-light-surface-container-low border-y border-light-outline-variant py-16 md:py-20">
-        <div class="max-w-[1200px] mx-auto px-4 md:px-6 flex flex-col gap-20">
-
-          <!-- Feature 1: You talk. It tidies up. -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div class="lg:col-span-5 flex flex-col gap-4">
-              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">You talk. It tidies up.</h2>
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
-                Speech is turned into text on your Mac by Whisper. Then, if you want, Claude Haiku fixes the punctuation and removes the &#34;um&#34; and the &#34;yyy&#34; without changing what you said.
-              </p>
-              <ul class="flex flex-col gap-2.5 pt-2">
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Never translates, shortens, or answers your text.</span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">If cleanup takes over 3 seconds, the raw text is pasted instead.</span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Cleanup is optional. Off, nothing leaves your Mac.</span>
-                </li>
-              </ul>
-            </div>
-
-            <div class="lg:col-span-7">
-              <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
-                <header class="flex items-center justify-between px-4 py-3 bg-light-surface-container border-b border-light-outline-variant">
-                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">What Whisper heard</span>
-                  <span data-design-text-token="label-sm" class="font-mono text-label-sm px-2 py-0.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant">raw</span>
-                </header>
-                <div class="p-6 flex flex-col gap-6">
-                  <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant leading-relaxed">
-                    <del class="text-light-error decoration-light-error">um so</del> The <del class="text-light-error decoration-light-error">the</del> release moves to Thursday. <del class="text-light-error decoration-light-error">yyy</del> The login fix needs <del class="text-light-error decoration-light-error">like</del> one more day of testing.
-                  </p>
-                  <div class="pt-5 border-t border-light-outline-variant flex flex-col gap-2">
-                    <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-secondary">What gets pasted</span>
-                    <p data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">
-                      The release moves to Thursday. The login fix needs one more day of testing.
-                    </p>
-                  </div>
-                </div>
-              </article>
-            </div>
-          </div>
-
-          <!-- Feature 2: It spells your words your way -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div class="lg:col-span-7 order-2 lg:order-1">
-              <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
-                <header class="flex items-center justify-between px-4 py-3 bg-light-surface-container border-b border-light-outline-variant">
-                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface">dictionary.txt</span>
-                  <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">your terms</span>
-                </header>
-                <div class="p-5 border-b border-light-outline-variant flex flex-col gap-2.5 font-mono text-mono-md">
-                  <div class="grid grid-cols-2 gap-4 items-center">
-                    <del class="text-light-error decoration-light-error">post-hog</del>
-                    <span class="text-light-on-surface font-medium">PostHog</span>
-                  </div>
-                  <div class="grid grid-cols-2 gap-4 items-center">
-                    <del class="text-light-error decoration-light-error">next js</del>
-                    <span class="text-light-on-surface font-medium">Next.js</span>
-                  </div>
-                  <div class="grid grid-cols-2 gap-4 items-center">
-                    <del class="text-light-error decoration-light-error">kubernetis</del>
-                    <span class="text-light-on-surface font-medium">Kubernetes</span>
-                  </div>
-                </div>
-                <div class="px-4 py-3 bg-light-surface-container border-b border-light-outline-variant flex items-center justify-between">
-                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface">blocklist.txt</span>
-                  <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">never pasted</span>
-                </div>
-                <div class="p-5 flex flex-col gap-2 font-mono text-mono-sm">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <del class="text-light-error decoration-light-error">Thanks for watching</del>
-                    <span class="text-light-on-surface-variant">silence, nothing pasted</span>
-                  </div>
-                  <div>
-                    <del class="text-light-error decoration-light-error">Napisy stworzone przez społeczność Amara.org</del>
-                  </div>
-                </div>
-              </article>
-            </div>
-
-            <div class="lg:col-span-5 order-1 lg:order-2 flex flex-col gap-4">
-              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">It spells your words your way</h2>
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
-                Names and terms from your own dictionary are written exactly as you list them. Phrases Whisper is known to invent on silence never reach your text.
-              </p>
-              <ul class="flex flex-col gap-2.5 pt-2">
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">A plain text dictionary you edit; changes apply to the next dictation.</span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Silent recordings are not transcribed at all.</span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">An editable blocklist for invented phrases.</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <!-- Feature 3: Everything you said, findable -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div class="lg:col-span-5 flex flex-col gap-4">
-              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Everything you said, findable</h2>
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
-                If you dictate your emails, messages, and prompts, this app hears more of your working day than anything else on your Mac. It keeps each dictation with the time, the app, and the window it went into.
-              </p>
-              <ul class="flex flex-col gap-2.5 pt-2">
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Search by words, app, and date.</span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Export as Markdown, or add every dictation to a daily note in your Obsidian vault.</span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">One encrypted file on your Mac. The key is in your Keychain.</span>
-                </li>
-              </ul>
-            </div>
-
-            <div class="lg:col-span-7">
-              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
-                <header class="px-4 py-3 bg-light-surface-container border-b border-light-outline-variant flex flex-col gap-3">
-                  <div class="flex items-center justify-between">
-                    <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Dyktando History</span>
-                    <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">Encrypted · Keychain</span>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <div class="flex-1 min-w-[160px] flex items-center gap-2 px-3 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant">
-                      <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">search</span>
-                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface">release</span>
-                    </div>
-                    <span class="px-2.5 py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface">Slack</span>
-                    <span class="px-2.5 py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface">Last 7 days</span>
-                  </div>
-                </header>
-
-                <div class="divide-y divide-light-outline-variant">
-                  <div class="p-4 flex flex-col gap-1">
-                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Today 10:12, Slack, #release</span>
-                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
-                      The <mark class="bg-light-surface-variant text-light-on-surface px-1 rounded-sm">release</mark> moves to Thursday. The login fix needs one more day of testing.
-                    </p>
-                  </div>
-                  <div class="p-4 flex flex-col gap-1">
-                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Yesterday 16:40, Slack, Anna</span>
-                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
-                      Can you check the <mark class="bg-light-surface-variant text-light-on-surface px-1 rounded-sm">release</mark> notes before I send them to the client?
-                    </p>
-                  </div>
-                  <div class="p-4 flex flex-col gap-1">
-                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Monday 09:05, Slack, #dev</span>
-                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
-                      Przed <mark class="bg-light-surface-variant text-light-on-surface px-1 rounded-sm">release</mark>&#39;em musimy jeszcze zrobić review tego pull requesta.
-                    </p>
-                  </div>
-                </div>
-
-                <footer class="flex items-center justify-between px-4 py-3 bg-light-surface-container border-t border-light-outline-variant">
-                  <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">3 of 412 dictations</span>
-                  <div class="flex items-center gap-2">
-                    <button type="button" class="px-3 py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low">
-                      <span data-design-text-token="label-md">Export...</span>
-                    </button>
-                    <button type="button" class="px-3 py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-error hover:bg-light-error-container">
-                      <span data-design-text-token="label-md">Delete All...</span>
-                    </button>
-                  </div>
-                </footer>
-              </article>
-            </div>
-          </div>
-
-          <!-- Feature 4: Your AI agent can look things up -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div class="lg:col-span-7 order-2 lg:order-1 flex flex-col gap-3">
-              <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
-                <header class="flex items-center justify-between px-4 py-3 bg-light-surface-container border-b border-light-outline-variant">
-                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Claude Code</span>
-                  <!-- COMPONENT: badge-status -->
-                  <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">
-                    <span class="w-1.5 h-1.5 rounded-full bg-light-secondary" aria-hidden="true"></span>
-                    <span data-design-text-token="label-sm" class="font-mono text-label-sm">dyktando connected</span>
-                  </span>
-                </header>
-                <div class="p-5 flex flex-col gap-4">
-                  <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">
-                    Find the prompt I dictated yesterday about the login bug.
-                  </p>
-                  <div class="pl-4 border-l-2 border-light-outline-variant flex flex-col gap-1.5">
-                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Searched your dictations: 1 match, yesterday 16:42, in Cursor</span>
-                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-balance">
-                      &#34;Find why the session cookie is dropped after the redirect, and write a test that fails first.&#34;
-                    </p>
-                  </div>
-                </div>
-              </article>
-
-              <div class="rounded-lg bg-light-inverse-surface text-light-inverse-on-surface px-4 py-3 flex items-center justify-between gap-4">
-                <code class="font-mono text-mono-sm break-all">claude mcp add dyktando -- /Applications/Dyktando.app/Contents/MacOS/dyktando-history mcp</code>
-                <button type="button" data-copy="claude mcp add dyktando -- /Applications/Dyktando.app/Contents/MacOS/dyktando-history mcp" aria-label="Copy the command that connects the MCP server" class="copy-btn shrink-0 px-2.5 py-1 rounded bg-light-surface-container-highest text-light-on-surface font-mono text-label-sm hover:bg-light-surface-container-lowest transition-colors duration-key-press">Copy</button>
-              </div>
-            </div>
-
-            <div class="lg:col-span-5 order-1 lg:order-2 flex flex-col gap-4">
-              <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Your AI agent can look things up</h2>
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
-                The app includes an MCP server, so an agent such as Claude Code can search the archive. Ask about something you said instead of scrolling for it.
-              </p>
-              <ul class="flex flex-col gap-2.5 pt-1">
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Off until you turn it on. Read-only.</span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Every search is written to a log you can open.</span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">One command connects it.</span>
-                </li>
-              </ul>
-              <div class="mt-2 p-4 rounded-lg bg-light-error-container text-light-on-error-container">
-                <p data-design-text-token="body-sm" class="font-body text-body-sm text-pretty">
-                  What an agent reads is sent to that agent&#39;s provider. Dictations made off the record or in excluded apps were never saved, so no agent can find them.
-                </p>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      <!-- Privacy & Architecture Section -->
-      <section id="privacy" class="max-w-[1200px] mx-auto px-4 md:px-6 py-16 md:py-20 flex flex-col gap-20">
-
-        <!-- Feature 5: Private when you need it -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div class="lg:col-span-5 flex flex-col gap-4">
-            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Private when you need it</h2>
-            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
-              An archive of everything you say needs an off switch, so it has several.
-            </p>
-            <ul class="flex flex-col gap-2.5 pt-2">
-              <li class="flex items-start gap-2.5">
-                <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Off the Record: one click in the menu, nothing is saved until you turn it back on.</span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Excluded apps: dictations into your password manager are never saved.</span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Delete one entry, or all of them.</span>
-              </li>
-            </ul>
-          </div>
-
-          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-            <!-- Menu Bar Dropdown -->
-            <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
-              <div class="px-4 py-2.5 border-b border-light-outline-variant bg-light-surface-container-low">
-                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">Ready, off the record</span>
-              </div>
-              <div class="p-2 flex flex-col gap-0.5 font-body text-body-sm">
-                <div class="px-2.5 py-1.5 text-light-on-surface">Copy Last Dictation</div>
-                <div class="px-2.5 py-1.5 flex items-center justify-between text-light-on-surface">
-                  <span>History...</span>
-                  <span class="font-mono text-label-sm text-light-on-surface-variant">⌘Y</span>
-                </div>
-                <div class="px-2.5 py-1.5 rounded bg-light-surface-variant text-light-on-surface font-bold flex items-center gap-2">
-                  <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">check</span>
-                  <span>Off the Record</span>
-                </div>
-                <div class="border-t border-light-outline-variant"></div>
-                <div class="px-2.5 py-1.5 flex items-center justify-between text-light-on-surface">
-                  <span>Settings...</span>
-                  <span class="font-mono text-label-sm text-light-on-surface-variant">⌘,</span>
-                </div>
-                <div class="px-2.5 py-1.5 flex items-center justify-between text-light-on-surface">
-                  <span>Quit</span>
-                  <span class="font-mono text-label-sm text-light-on-surface-variant">⌘Q</span>
-                </div>
-              </div>
-            </article>
-
-            <!-- Excluded Apps -->
-            <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant overflow-hidden">
-              <div class="px-4 py-2.5 border-b border-light-outline-variant bg-light-surface-container-low">
-                <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">Never saved in</span>
-              </div>
-              <ul class="divide-y divide-light-outline-variant font-body text-body-sm">
-                <li class="px-4 py-2 flex items-center justify-between text-light-on-surface">
-                  <span>1Password</span>
-                  <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">shield_lock</span>
-                </li>
-                <li class="px-4 py-2 flex items-center justify-between text-light-on-surface">
-                  <span>Passwords</span>
-                  <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">shield_lock</span>
-                </li>
-                <li class="px-4 py-2 flex items-center justify-between text-light-on-surface">
-                  <span>Keychain Access</span>
-                  <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">shield_lock</span>
-                </li>
-                <li class="px-4 py-2 flex items-center justify-between text-light-on-surface">
-                  <span>Bitwarden</span>
-                  <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">shield_lock</span>
-                </li>
-                <li class="px-4 py-2 text-light-primary font-bold">Add App...</li>
-              </ul>
-            </article>
-          </div>
-        </div>
-
-        <!-- Feature 6: What leaves your Mac -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div class="lg:col-span-7 order-2 lg:order-1">
-            <article class="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-6">
-              <div class="flex items-center justify-between">
-                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Your Mac</span>
-                <span id="pipeline-status-badge" data-design-text-token="label-sm" class="font-mono text-label-sm px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container">
-                  100% local · nothing leaves
-                </span>
-              </div>
-
-              <!-- Local 4-step pipeline -->
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
-                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Voice</span>
-                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">in memory only</span>
-                </div>
-                <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
-                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Whisper</span>
-                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">runs locally</span>
-                </div>
-                <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
-                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Text</span>
-                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">pasted</span>
-                </div>
-                <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-1">
-                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Archive</span>
-                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant">encrypted</span>
-                </div>
-              </div>
-
-              <!-- Optional Exits -->
-              <div class="pt-4 border-t border-light-outline-variant flex flex-col gap-3">
-                <div class="flex items-center justify-between gap-4 p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
-                  <div class="flex items-center gap-3">
-                    <button type="button" role="switch" aria-checked="false" aria-label="Toggle optional Cleanup exit" class="exit-toggle relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-light-outline-variant bg-light-surface-container-highest transition-colors duration-toggle-switch ease-toggle-switch">
-                      <span class="pointer-events-none inline-block h-5 w-5 translate-x-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant transition-transform duration-toggle-switch ease-toggle-switch"></span>
-                    </button>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
-                      <strong class="text-light-on-surface">Cleanup</strong> sends the transcript text to Claude Haiku. Your choice.
-                    </p>
-                  </div>
-                </div>
-
-                <div class="flex items-center justify-between gap-4 p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
-                  <div class="flex items-center gap-3">
-                    <button type="button" role="switch" aria-checked="false" aria-label="Toggle optional Agent access exit" class="exit-toggle relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-light-outline-variant bg-light-surface-container-highest transition-colors duration-toggle-switch ease-toggle-switch">
-                      <span class="pointer-events-none inline-block h-5 w-5 translate-x-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant transition-transform duration-toggle-switch ease-toggle-switch"></span>
-                    </button>
-                    <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
-                      <strong class="text-light-on-surface">Agent access</strong> lets an agent you connected read the archive. Off by default.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </article>
-          </div>
-
-          <div class="lg:col-span-5 order-1 lg:order-2 flex flex-col gap-4">
-            <h2 data-design-text-token="display-md" class="font-display text-display-md-mobile md:text-display-md text-light-on-surface text-balance">What leaves your Mac</h2>
-            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
-              By default, nothing. There are two exits, both switched off until you turn them on, and neither ever carries your voice.
-            </p>
-            <ul class="flex flex-col gap-2.5 pt-2">
-              <li class="flex items-start gap-2.5">
-                <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">No account, no telemetry, no sync.</span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Audio is held in memory and discarded after transcription.</span>
-              </li>
-              <li class="flex items-start gap-2.5">
-                <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">check</span>
-                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Your API key lives in the Keychain.</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-      </section>
-
-      <!-- Everything it does (15-item Capabilities Grid) -->
-      <section class="bg-light-surface-container-low border-y border-light-outline-variant py-16 md:py-20">
-        <div class="max-w-[1200px] mx-auto px-4 md:px-6">
-          <h2 data-design-text-token="display-md" class="font-display text-display-md-mobile md:text-display-md text-light-on-surface mb-10">Everything it does</h2>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-8 pt-6 border-t border-light-outline-variant">
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Hold to talk</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Fn by default, or Right Option, Command, Control, or Shift.</p>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Pastes anywhere</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Into whatever app has focus, then puts your clipboard back.</p>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Whisper large-v3</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Polish, English, both mixed in one sentence, and many more languages.</p>
-            </div>
-
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">1.2 to 1.7 seconds</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">From release to text on an M1 Pro, for up to 30 seconds of speech.</p>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Cleanup with Claude Haiku</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Punctuation fixed, fillers removed, wording kept. Optional.</p>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Personal dictionary</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Your names and terms, spelled exactly.</p>
-            </div>
-
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">No invented text</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Silence gate, confidence filter, and a phrase blocklist.</p>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Microphone picker</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Keep Bluetooth headphones in music mode while the Mac&#39;s mic records.</p>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Recording pill</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">A small level meter while you speak, and a sound when the mic is ready.</p>
-            </div>
-
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Encrypted history</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">With app and window title, searchable by text, app, and date.</p>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Markdown and Obsidian</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Export a search, or append each dictation to a daily note.</p>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Agent access</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">A bundled command-line tool and MCP server, read-only, logged.</p>
-            </div>
-
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Off the Record</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Pause saving from the menu. Exclude apps for good.</p>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Copy Last Dictation</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">In the menu, for when the paste went to the wrong place.</p>
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Launch at login</h3>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Lives in the menu bar. No Dock icon.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- What it costs & What to expect -->
-      <section id="cost" class="max-w-[1200px] mx-auto px-4 md:px-6 py-16 md:py-20 flex flex-col gap-16">
-        <div>
-          <h2 data-design-text-token="display-md" class="font-display text-display-md-mobile md:text-display-md text-light-on-surface mb-8">What it costs</h2>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-            <article class="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-6 flex flex-col justify-between gap-4">
-              <div class="flex flex-col gap-2">
-                <span data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface-variant tabular-nums">$144</span>
-                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
-                  a year, for a typical dictation subscription
-                </p>
-              </div>
-            </article>
-
-            <article class="rounded-lg bg-light-surface-container-lowest border-2 border-light-primary p-6 flex flex-col justify-between gap-4">
-              <div class="flex flex-col gap-2">
-                <span data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-light-primary tabular-nums">$0</span>
-                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
-                  for Dyktando. With cleanup on, you pay Anthropic for the text you send, at their API prices.
-                </p>
-              </div>
-            </article>
-          </div>
-
-          <div class="mt-6 p-4 rounded-lg bg-light-error-container text-light-on-error-container max-w-2xl">
-            <p data-design-text-token="body-sm" class="font-body text-body-sm text-pretty">
-              The price you pay instead is time: there is no download. You build the app yourself, which takes Xcode and a free Apple ID.
-            </p>
-          </div>
-        </div>
-
-        <!-- What to expect -->
-        <div class="pt-12 border-t border-light-outline-variant">
-          <h2 data-design-text-token="display-md" class="font-display text-display-md-mobile md:text-display-md text-light-on-surface mb-8">What to expect</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="p-5 rounded-lg bg-light-surface-container-low border border-light-outline-variant">
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">A personal project that one person uses every day on one Mac.</p>
-            </div>
-            <div class="p-5 rounded-lg bg-light-surface-container-low border border-light-outline-variant">
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">It needs an Apple silicon Mac with macOS 14 or later.</p>
-            </div>
-            <div class="p-5 rounded-lg bg-light-surface-container-low border border-light-outline-variant">
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface tabular-nums">Dictations longer than 30 seconds take longer: 46 seconds of speech took about 4 seconds.</p>
-            </div>
-            <div class="p-5 rounded-lg bg-light-surface-container-low border border-light-outline-variant">
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-balance">The cleanup step has unit tests but has not yet been run against the live API.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Build it Section -->
-      <section id="build-it" class="bg-light-surface-container-low border-t border-light-outline-variant py-16 md:py-20">
-        <div class="max-w-[1200px] mx-auto px-4 md:px-6">
-          <h2 data-design-text-token="display-md" class="font-display text-display-md-mobile md:text-display-md text-light-on-surface mb-10">Build it</h2>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <!-- Left: Build this app -->
-            <article class="lg:col-span-7 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-6">
-              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Build this app</h3>
-
-              <ol class="flex flex-col gap-4">
-                <li class="flex items-start gap-3">
-                  <span class="w-6 h-6 rounded-full bg-light-surface-container-low border border-light-outline-variant font-mono text-label-sm text-light-primary flex items-center justify-center shrink-0 tabular-nums">1</span>
-                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Clone the repository.</span>
-                </li>
-                <li class="flex items-start gap-3">
-                  <span class="w-6 h-6 rounded-full bg-light-surface-container-low border border-light-outline-variant font-mono text-label-sm text-light-primary flex items-center justify-center shrink-0 tabular-nums">2</span>
-                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Run the build script. It compiles, signs with your Apple Development certificate, and installs.</span>
-                </li>
-                <li class="flex items-start gap-3">
-                  <span class="w-6 h-6 rounded-full bg-light-surface-container-low border border-light-outline-variant font-mono text-label-sm text-light-primary flex items-center justify-center shrink-0 tabular-nums">3</span>
-                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Open Dyktando and grant Microphone and Accessibility.</span>
-                </li>
-              </ol>
-
-              <div class="rounded-lg bg-light-inverse-surface text-light-inverse-on-surface p-4 flex items-start justify-between gap-4">
-                <pre class="font-mono text-mono-sm overflow-x-auto leading-relaxed"><code>git clone https://github.com/ui-d/dyktando.git
-cd dyktando
-scripts/build-app.sh</code></pre>
-                <button type="button" data-copy="git clone https://github.com/ui-d/dyktando.git &amp;&amp; cd dyktando &amp;&amp; scripts/build-app.sh" aria-label="Copy build commands" class="copy-btn shrink-0 px-2.5 py-1 rounded bg-light-surface-container-highest text-light-on-surface font-mono text-label-sm hover:bg-light-surface-container-lowest transition-colors duration-key-press">Copy</button>
-              </div>
-            </article>
-
-            <!-- Right: Or have Claude build you your own -->
-            <article class="lg:col-span-5 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col justify-between gap-6">
-              <div class="flex flex-col gap-3">
-                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Or have Claude build you your own</h3>
-                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
-                  The repository includes the prompt this app was built from, with what went wrong along the way written into it. Fill in your languages and filler words, paste it into Claude Code in an empty folder, and you get a dictation app made for the way you speak.
-                </p>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-3 pt-2">
-                <a href="https://github.com/ui-d/dyktando" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container transition-colors duration-key-press ease-key-press">
-                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Get it on GitHub</span>
-                </a>
-                <a href="https://github.com/ui-d/dyktando/blob/main/docs/BUILD_PROMPT.md" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-key-press ease-key-press">
-                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Read the prompt</span>
-                </a>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="bg-light-surface border-t border-light-outline-variant py-10">
-      <div class="max-w-[1200px] mx-auto px-4 md:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div class="flex flex-col gap-1">
-          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
-            Dyktando is MIT licensed. &#34;Dyktando&#34; is Polish for a spelling dictation at school.
-          </p>
-          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-balance">
-            This page loads no fonts, scripts, or trackers from anywhere else.
-          </p>
-        </div>
-        <a href="https://github.com/ui-d/dyktando" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant hover:text-light-primary">github.com/ui-d/dyktando</a>
-      </div>
-    </footer>
-
+<body><svg style="display:none" xmlns="http://www.w3.org/2000/svg"><symbol id="wave" viewBox="0 0 32 32"><path d="M4 13v6m6-11v16m6-21v26m6-19v12m6-9v6" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/></symbol><symbol id="git" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.8-1.5-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.3-3.2-.1-.3-.6-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.2 2.9.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.8 1.2.8 2.3v3c0 .3.2.7.8.6A11.7 11.7 0 0 0 12 .6"/></symbol>
+<symbol id="i-find" viewBox="0 0 24 24"><path d="M17 17l5 5 M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 8h10q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V10q0-2 2-2ZM16 5V4q0-2-2-2H5Q3 2 3 4v11q0 2 2 2" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 13l5 5L20 6" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h6M12 7v6l4 2" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 0 1 10 0v3M12 14v3" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 3L12.5 10 20 13 12.5 15.5 10 23 7.5 15.5 1 13 7.5 10Z M19 2V8M16 5H22" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><path d="M3 5H21V19H3Z M7 9L10 12 7 15M13 15H17" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h4" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 5h7M19 13v7q0 1-1 1H4q-1 0-1-1V6q0-1 1-1M9 15l1-4L19 2l3 3-9 9Z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 3l20 18M9 5q8-2 13 7l-3 4M15 19Q7 21 2 12l3-4M9 10a3 3 0 0 0 4 5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><path d="M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0ZM5 11v1a7 7 0 1 0 14 0v-1M12 19v3" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><path d="M14 14a6 6 0 1 0-4-4l-8 8v4h5v-3h3v-2ZM17 7h.01" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-cursor" viewBox="0 0 24 24"><path d="M4 3l16 9-7 1 4 7-3 2-4-7-5 5Z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+<header><nav><a class="brand" href="#"><svg class="mark"><use href="#wave"/></svg>Dyktando</a>
+<div class="links" id="navlinks"><a href="#how">How it works</a><a href="#features">Features</a><a href="#history">History</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a><a href="#build">Build</a></div><a class="btn" href="https://github.com/ui-d/dyktando"><svg><use href="#git"/></svg>GitHub</a>
+<button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navlinks"><svg aria-hidden="true"><use href="#i-menu"/></svg></button></nav><div id="progress"></div></header>
+<main>
+<div class="hero">
+<div class="label"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 1c0 3-2.4 5.5-5 5.5C12 3.8 14.3 1.3 17 1M21.5 17c-.8 2-2.8 6-5 6-1.5 0-2.2-1-4.1-1-1.8 0-2.7 1-4.1 1C5 23 1.5 15.6 2.8 11 4 7 7.3 6 9 6.5l3.4 1.2c1.4 0 5.1-3.2 8.7.9-3.7 2.3-3.5 6.6.4 8.4"/></svg>Free, open-source dictation for Mac</div>
+<h1>Type with your <em>voice.</em></h1>
+<p>Hold a key, speak, then release. Dyktando types into any Mac app<br> and keeps a searchable history. Your audio stays on your Mac.</p>
+<div class="actions"><a class="btn blue" href="#build"><svg><use href="#git"/></svg>Get Dyktando</a>
+<button class="btn light" id="play" data-mode="start"><span class="play-icon"><svg viewBox="0 0 24 24"><path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></svg><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></span><span id="playLabel">Try the demo</span></button></div>
+<div class="small">Apple silicon · macOS 14+ · Build with Xcode</div>
+<div class="stage" id="demo"><div class="ocean" aria-hidden="true">
+  <div class="ribbon"><canvas></canvas></div>
+  <div class="ribbon"><canvas></canvas></div>
+  <div class="ribbon"><canvas></canvas></div>
+</div>
+<div class="window">
+<div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="appName">New Message</span>
+<button id="copyMessage" aria-label="Copy sample text" title="Copy sample text"><svg aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+<div class="field">To: <span>Alex Morgan</span></div>
+<div class="copy" id="message">Hey Alex, can we move our meeting to Thursday? I’d like a little more time to review the designs.</div></div>
+<button class="record" aria-label="Play sample dictation" id="record" title="Play sample dictation"><span class="mic-icon"><svg viewBox="0 0 24 24" stroke="white" fill="none" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3" fill="white"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><svg viewBox="0 0 24 24" fill="white"><path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></svg></span><span class="bars" aria-hidden="true"></span><kbd>fn</kbd></button>
+<div class="hint" role="status">Try a sample below · No microphone needed</div></div>
+<div class="apps" role="group" aria-label="Play a sample in another app"><div class="glider" aria-hidden="true"></div>
+<button class="app"><svg viewBox="0 0 32 32"><g fill="#35c5f0"><rect x="1" y="9" width="14" height="6" rx="3"/><path d="M15 7h-3a3 3 0 1 1 3-3Z"/></g><g transform="rotate(90 16 16)" fill="#2eb67d"><rect x="1" y="9" width="14" height="6" rx="3"/><path d="M15 7h-3a3 3 0 1 1 3-3Z"/></g><g transform="rotate(180 16 16)" fill="#ecb22e"><rect x="1" y="9" width="14" height="6" rx="3"/><path d="M15 7h-3a3 3 0 1 1 3-3Z"/></g><g transform="rotate(270 16 16)" fill="#e01e5a"><rect x="1" y="9" width="14" height="6" rx="3"/><path d="M15 7h-3a3 3 0 1 1 3-3Z"/></g></svg>Slack</button>
+<button class="app"><svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#289bfa" rx="7"/><rect x="4" y="8" width="24" height="17" rx="2" fill="white"/><path d="m4 9 12 9L28 9" fill="none" stroke="#289bfa" stroke-width="1.5"/></svg>Mail</button>
+<button class="app"><svg viewBox="0 0 32 32"><path d="M2 3 24 1 30 6V29L8 31 2 25Z"/><path fill="white" d="M5 4 23 3 27 6 9 7ZM9 9 28 8V27L9 29Z"/><path d="M11 12h5l7 10v-9l-2-2h6l-2 2v13h-3l-8-11v9l2 2h-6l2-2V14Z"/></svg>Notion</button>
+<button class="app"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#36ce59"/><path fill="white" d="M9 24a12 10 0 1 1 4 1.6L6 28Z"/></svg>Messages</button>
+<button class="app"><svg viewBox="0 0 32 32"><path fill="#d97757" d="m16 0 2 11 5-10 2 2-5 10 11-5 1 3-11 5 11 2-1 3-11-2 8 9-3 2-7-10 1 12h-4V21L8 31l-3-2 8-10-12 5-1-3 11-5-11-2 1-3 11 2L4 5l3-3 7 10L13 0Z"/></svg>Claude</button></div>
+</div>
+<section id="how" class="grid">
+<div>
+<div class="eyebrow">HOW IT WORKS</div>
+<h2>One key.<br>Three <em>steps.</em></h2>
+<div class="steps">
+<button aria-pressed="true"><b>Hold a key</b><span>Place your cursor in a text field and hold fn. You can choose a different shortcut in Settings.</span></button>
+<button aria-pressed="false"><b>Speak naturally</b><span>Say the words you want to type. Dyktando keeps the audio in memory on your Mac.</span></button>
+<button aria-pressed="false"><b>Release to paste</b><span>Whisper transcribes your speech locally. Dyktando inserts the text right where you left the cursor.</span></button></div></div>
+<div class="visual">
+<div class="scene">
+<button class="keycap" aria-label="Play the three dictation steps"><span class="face"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.6" ry="10"/><path d="M2 12h20M4 6q8 4 16 0M4 18q8-4 16 0"/></svg>fn</span></button>
+<div class="sound" hidden></div>
+<div class="paper" hidden>
+<div class="row"><small>Notes</small><span>Today</span></div>Book the studio for Friday morning.<i></i></div></div>
+<div class="row controls"><span id="phase" aria-live="polite">Click the key to play</span>
+<button id="advance">Show next step</button></div></div></section>
+<section id="features">
+  <div class="eyebrow">TRANSCRIPTION</div>
+  <div class="intro">
+    <h2>From spoken thought<br>to <em>finished text.</em></h2>
+    <p>Decide how much editing you want. Keep your own spelling for product names, or let Claude Haiku take care of filler words and punctuation.</p>
   </div>
-
-  <script>
-    (function () {
-      const fnBtn = document.getElementById('fn-key-btn');
-      const fnDot = document.getElementById('fn-status-dot');
-      const slackOut = document.getElementById('slack-output');
-      const historyCount = document.getElementById('history-count-badge');
-      const historyOut = document.getElementById('history-mini-output');
-      const resetBtn = document.getElementById('hero-reset-btn');
-
-      if (fnBtn && slackOut && historyOut && historyCount && fnDot && resetBtn) {
-        let timer = null;
-        const sampleText = 'The release moves to Thursday. The login fix needs one more day of testing.';
-
-        function startDictation() {
-          fnBtn.setAttribute('aria-pressed', 'true');
-          fnDot.classList.remove('bg-light-outline-variant', 'bg-light-secondary');
-          fnDot.classList.add('bg-light-primary');
-          slackOut.textContent = 'Listening...';
-          slackOut.classList.remove('text-light-on-surface');
-          slackOut.classList.add('text-light-primary');
-        }
-
-        function finishDictation() {
-          fnBtn.setAttribute('aria-pressed', 'false');
-          fnDot.classList.remove('bg-light-primary');
-          fnDot.classList.add('bg-light-secondary');
-          slackOut.textContent = sampleText;
-          slackOut.classList.remove('text-light-primary', 'text-light-on-surface-variant');
-          slackOut.classList.add('text-light-on-surface');
-          historyCount.textContent = '1 dictation';
-          historyOut.textContent = 'Today, Slack, #release: ' + sampleText;
-          historyOut.classList.remove('text-light-on-surface-variant');
-          historyOut.classList.add('text-light-on-surface');
-          resetBtn.classList.remove('hidden');
-        }
-
-        fnBtn.addEventListener('click', function () {
-          var area = document.getElementById('fn-key-area');
-          if (area) area.classList.add('fn-used');
-          if (timer) clearTimeout(timer);
-          startDictation();
-          timer = setTimeout(finishDictation, 650);
-        });
-
-        resetBtn.addEventListener('click', function () {
-          if (timer) clearTimeout(timer);
-          fnBtn.setAttribute('aria-pressed', 'false');
-          fnDot.classList.remove('bg-light-primary', 'bg-light-secondary');
-          fnDot.classList.add('bg-light-outline-variant');
-          slackOut.textContent = 'Your cursor is here.';
-          slackOut.classList.remove('text-light-primary', 'text-light-on-surface');
-          slackOut.classList.add('text-light-on-surface-variant');
-          historyCount.textContent = '0 dictations';
-          historyOut.textContent = 'Nothing saved yet. Hold the key.';
-          historyOut.classList.remove('text-light-on-surface');
-          historyOut.classList.add('text-light-on-surface-variant');
-          resetBtn.classList.add('hidden');
-        });
-      }
-
-      // Optional exits interactive switches
-      const toggles = document.querySelectorAll('.exit-toggle');
-      const statusBadge = document.getElementById('pipeline-status-badge');
-      function updatePipelineBadge() {
-        if (!statusBadge) return;
-        const activeCount = Array.from(toggles).filter(function (t) {
-          return t.getAttribute('aria-checked') === 'true';
-        }).length;
-        if (activeCount === 0) {
-          statusBadge.textContent = '100% local · nothing leaves';
-          statusBadge.className = 'font-mono text-label-sm px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container';
-        } else {
-          statusBadge.textContent = activeCount + (activeCount === 1 ? ' optional exit enabled' : ' optional exits enabled');
-          statusBadge.className = 'font-mono text-label-sm px-2.5 py-1 rounded-full bg-light-surface-variant text-light-on-surface';
-        }
-      }
-
-      toggles.forEach(function (toggle) {
-        toggle.addEventListener('click', function () {
-          const isChecked = toggle.getAttribute('aria-checked') === 'true';
-          const next = !isChecked;
-          toggle.setAttribute('aria-checked', String(next));
-          const knob = toggle.querySelector('span');
-          if (next) {
-            toggle.classList.remove('bg-light-surface-container-highest');
-            toggle.classList.add('bg-light-primary');
-            if (knob) {
-              knob.classList.remove('translate-x-0');
-              knob.classList.add('translate-x-5');
-            }
-          } else {
-            toggle.classList.remove('bg-light-primary');
-            toggle.classList.add('bg-light-surface-container-highest');
-            if (knob) {
-              knob.classList.remove('translate-x-5');
-              knob.classList.add('translate-x-0');
-            }
-          }
-          updatePipelineBadge();
-        });
-      });
-
-      // Copy buttons
-      document.querySelectorAll('.copy-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const text = btn.getAttribute('data-copy');
-          if (navigator.clipboard && text) {
-            navigator.clipboard.writeText(text).catch(function () {});
-          }
-          const prev = btn.textContent;
-          btn.textContent = 'Copied';
-          setTimeout(function () {
-            btn.textContent = prev;
-          }, 1200);
-        });
-      });
-    })();
-  </script>
-
-
-</body></html>
+  <div class="grid">
+    <article class="edit-card">
+      <div class="row"><span class="featureicon"><svg aria-hidden="true"><use href="#i-spark"/></svg></span>
+<button class="switch" id="clean" role="switch" aria-label="Preview cleanup" aria-checked="false"></button></div>
+      <h3>Skip the filler words.</h3>
+      <p>Switch on cleanup to see what changes. In the app, this sends text to Anthropic. This demo uses prepared examples.</p>
+      <div class="editor">
+        <div class="row"><label for="phrase">Spoken</label><select id="phrase"><option>Team update</option><option>Meeting request</option><option>Code review</option></select></div>
+        <div id="raw"></div>
+        <div class="preview"><small id="cleanLabel">Original transcript</small><div id="output" aria-live="polite"></div></div>
+        <button class="sendSample" id="post"><svg aria-hidden="true"><use href="#i-pen"/></svg> Try in Slack</button>
+      </div>
+    </article>
+    <article class="edit-card">
+      <div class="row"><span class="featureicon"><svg aria-hidden="true"><use href="#i-book"/></svg></span>
+<button id="resetWord" class="inline">Reset</button></div>
+      <h3>Spell it your way.</h3>
+      <p>The Mac app uses a plain text dictionary. Try typing your preferred spelling below, then see it in a sample note.</p>
+      <div class="editor">
+        <div class="row"><label for="spelling">Spoken</label><select id="spelling"><option>next js</option><option>post hog</option><option>dyktando</option></select></div>
+        <label class="word">Write as <input id="customWord" maxlength="36" value="Next.js" autocomplete="off" spellcheck="false"></label>
+        <div class="preview"><small>Note preview</small><div id="wordOutput" aria-live="polite"></div></div>
+        <button class="sendSample" id="postWord"><svg aria-hidden="true"><use href="#i-pen"/></svg> Try in Notion</button>
+      </div>
+    </article>
+  </div>
+  <p class="note"><svg aria-hidden="true"><use href="#i-clock"/></svg> If cleanup takes more than three seconds, Dyktando pastes the original transcript.</p>
+</section>
+<section id="history">
+  <div class="eyebrow">SEARCHABLE HISTORY</div>
+  <h2>Remember saying it?<br><em>Find it again.</em></h2>
+  <p>Search by app, date or a few words you remember. Copy a line back to your clipboard or export the matching entries as Markdown.</p>
+  <div class="desktop">
+    <svg class="wall" viewBox="0 0 1200 670" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#b4e6ff"/><stop offset=".46" stop-color="#446bfa"/><stop offset="1" stop-color="#183191"/></linearGradient>
+        <linearGradient id="drift" x1="0" x2="0.7" y1="0" y2=".8"><stop stop-color="#2748ed"/><stop offset=".5" stop-color="#88bbff"/><stop offset="1" stop-color="#c5e6ff"/></linearGradient>
+        <linearGradient id="glide" x1=".2" x2=".95" y1=".9" y2="0"><stop stop-color="#80baff"/><stop offset=".45" stop-color="#113ac8"/><stop offset=".7" stop-color="#6bbaff"/><stop offset="1" stop-color="#d5cdff"/></linearGradient>
+        <linearGradient id="fog" x1="0" x2=".1" y1="0" y2=".9"><stop stop-color="#d5faff"/><stop offset=".32" stop-color="#96c7ff"/><stop offset="1" stop-color="#5463e9"/></linearGradient>
+      </defs>
+      <path fill="url(#sky)" d="M0 0h1200v670H0z"/>
+      <path fill="url(#drift)" d="M-20 440C220 55 520 254 772 -80H-20Z"/>
+      <path fill="url(#glide)" d="M-20 540C345 240 767 338 1010 -20H1220V700H-20Z"/>
+      <path fill="url(#fog)" d="M65 685C404 480 990 640 1220 138V700Z"/>
+      <path fill="url(#drift)" d="M685 685C894 599 1111 600 1210 361V680Z"/>
+    </svg>
+    <div class="archive">
+      <aside>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <button id="everything" aria-pressed="true"><svg aria-hidden="true"><use href="#i-clock"/></svg> All dictations</button>
+        <small>Applications</small>
+        <div id="channels"></div>
+        <span class="demoNote"><svg aria-hidden="true"><use href="#i-lock"/></svg> Sample history</span>
+      </aside>
+      <div class="archiveMain">
+        <div class="row archiveTitle"><strong>Dyktando History</strong>
+<button id="export" title="Export matching entries"><svg aria-hidden="true"><use href="#i-doc"/></svg> Export .md</button></div>
+        <div class="filters">
+          <label class="find"><svg aria-hidden="true"><use href="#i-find"/></svg><input type="search" id="search" placeholder="Search dictations" aria-label="Search sample history"></label>
+          <select id="appFilter" aria-label="Filter by application"><option>All apps</option></select>
+          <select id="dateFilter" aria-label="Filter by date"><option>All dates</option><option>Today</option><option>Yesterday</option></select>
+        </div>
+        <div id="results" role="region" aria-label="Matching dictations" tabindex="0"></div>
+        <div class="row statusBar"><small id="matches" role="status"></small>
+<button id="clear" class="inline">Reset filters</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="under">
+    <div class="practice"><span>Try searching</span>
+<button>Friday</button>
+<button>login</button>
+<button>launch</button></div>
+    <a class="inline" href="#demo" id="add"><svg aria-hidden="true"><use href="#i-mic"/></svg> Dictate another sample</a>
+  </div>
+</section>
+<section id="reuse" class="grid">
+  <div class="reuseIntro">
+    <div class="eyebrow">WORKFLOWS</div>
+    <h2>Put your words<br> <em>back to work.</em></h2>
+    <div class="steps workflow">
+      <button aria-pressed="true"><b><svg aria-hidden="true"><use href="#i-doc"/></svg> Daily notes</b><span>Append each dictation to a daily note in your Obsidian vault. Preview today’s sample entries here.</span></button>
+      <button aria-pressed="false"><b><svg aria-hidden="true"><use href="#i-terminal"/></svg> Claude Code</b><span>Connect the optional MCP server for read-only access. Each search is logged. Retrieved text can go to your agent’s provider.</span></button>
+    </div>
+  </div>
+  <div class="workflowFrame">
+    <div id="notes">
+      <div class="row workflowHead"><b><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#7446e5" d="M5 22 9 10 20 1 27 9 26 19 29 24 20 31 9 28Z"/><path fill="#bba3ff" d="M5 22 9 10 20 1 14 17 20 31 9 28Z"/><path fill="#4920a6" d="m14 17 12 2 3 5-9 7Z"/></svg>Obsidian</b><small>Sample vault</small></div>
+      <div class="noteBody"><small>Daily notes &nbsp; / &nbsp; Today.md</small><h3>Today</h3><div id="daily"></div></div>
+      <button class="sendSample" id="downloadToday"><svg aria-hidden="true"><use href="#i-doc"/></svg> Download today’s note</button>
+    </div>
+    <div id="agent" hidden>
+      <div class="row workflowHead"><b><svg aria-hidden="true"><use href="#i-terminal"/></svg> Claude Code</b><small>Simulated search</small></div>
+      <div class="agentBody">
+        <label>Choose a question<select id="query"><option>What did I say about login?</option><option>What did I say about the launch?</option><option>What’s my latest dictation?</option></select></label>
+        <div id="answer" aria-live="polite"></div>
+        <button id="agentEnable" class="sendSample">Enable sample access</button>
+        <details><summary>Connect on your Mac</summary><pre>claude mcp add dyktando -- /Applications/Dyktando.app/Contents/MacOS/dyktando-history mcp</pre>
+<button class="inline" id="mcp">Copy command</button></details>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="grid" id="privacy"><div>
+<div class="eyebrow">PRIVACY</div>
+<h2>Your audio stays<br> <em>on your Mac.</em></h2><p>Whisper turns speech into text locally. Your Mac keeps the history encrypted and stores the key in Keychain.</p></div><div>
+<details open><summary>What can leave my Mac?</summary><p>Both sharing options start off. Cleanup sends transcript text to Anthropic. A connected agent can send the entries it reads to its provider. Neither gets your audio.</p></details>
+<details><summary>Can I dictate without saving?</summary><p>Switch on Off the Record to pause history, or exclude specific apps. You can also delete individual entries or clear the archive.</p></details>
+<details><summary>Can I keep everything local?</summary><p>Leave cleanup and agent access off. Dictation, your dictionary and searchable history all work on your Mac.</p></details></div>
+<div class="sim"><div><h3>What leaves your Mac?</h3><p>Try these settings in the demo. Samples stay in this tab unless you copy or export them. Reload to reset the demo.</p>
+<div class="option"><span><svg aria-hidden="true"><use href="#i-eye"/></svg> Off the Record<small>Pause new history entries</small></span>
+<button class="switch" role="switch" id="off" aria-label="Off the Record" aria-checked="false"></button></div>
+<div class="option"><span><svg aria-hidden="true"><use href="#i-spark"/></svg> Claude cleanup<small>Polish the transcript</small></span>
+<button class="switch" role="switch" id="cleanupPrivacy" aria-label="Claude cleanup" aria-checked="false"></button></div>
+<div class="option"><span><svg aria-hidden="true"><use href="#i-terminal"/></svg> Agent access<small>Allow read-only history searches</small></span>
+<button class="switch" role="switch" id="access" aria-label="Agent access" aria-checked="false"></button></div>
+<div class="testrow">
+<button id="testprivacy"><svg aria-hidden="true"><use href="#i-mic"/></svg> Try a sample</button><a href="#history">View history</a></div></div>
+<div class="receipt" aria-live="polite">
+<div class="row"><span class="metal"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><strong id="local">Local only</strong></div>
+<div class="route"><small>Audio</small>Processed on your Mac</div>
+<div class="route"><small>New dictations</small><span id="save">Saved in encrypted history</span></div>
+<div class="route"><small>Shared text</small><span id="share">None. Your transcript stays on this Mac.</span></div><div role="status" id="privacyResult" hidden></div></div></div></section>
+<section id="faq" class="grid"><div>
+<div class="eyebrow">FAQ</div>
+<h2>Before you <em>start.</em></h2></div><div>
+<details open><summary>How much does it cost?</summary><p>Dyktando is free under the MIT license. No Dyktando account or subscription is required. Optional cleanup uses your own Anthropic API key and incurs usage charges.</p></details>
+<details><summary>Is there a Mac installer?</summary><p>You build the app from source. You’ll need an Apple silicon Mac running macOS 14 or newer, Xcode and a free Apple ID.</p></details>
+<details><summary>Is it ready for everyday use?</summary><p>Dyktando is a personal project used daily on one Mac. Longer recordings need more processing time. Optional cleanup has unit tests, but the live API still needs testing.</p></details>
+<details><summary>Can I change the dictation key?</summary><p>Yes. The default is fn. You can choose a different shortcut in settings.</p></details>
+<details><summary>Can I move my history to Obsidian?</summary><p>Export your dictations as Markdown, or have Dyktando append each one to a daily note in your vault. You can try a Markdown export in the <a href="#history">sample history</a>.</p></details>
+<details><summary>What does “Dyktando” mean?</summary><p>It’s Polish for a spelling exercise where a teacher reads a passage aloud and students write it down. Here, your Mac does the writing.</p></details></div></section>
+<section id="build" class="grid">
+  <div class="installIntro">
+    <div class="eyebrow">GET STARTED</div>
+    <h2>Build <em>Dyktando.</em></h2>
+    <p>Free and open source. Build it on an Apple silicon Mac running macOS 14 or later.</p>
+    <a class="btn blue" href="https://github.com/ui-d/dyktando"><svg><use href="#git"/></svg>View on GitHub</a>
+  </div>
+  <div class="install">
+    <details><summary><svg aria-hidden="true"><use href="#i-key"/></svg> Prepare Xcode</summary><p>Install Xcode and sign in with a free Apple ID. Set up an Apple Development certificate so the build script can sign your copy.</p></details>
+    <details open><summary><svg aria-hidden="true"><use href="#i-terminal"/></svg> Build and install</summary>
+      <div class="terminal">
+        <div class="row"><small>Terminal</small>
+<button id="copy">Copy commands</button></div>
+        <pre>git clone https://github.com/ui-d/dyktando.git
+cd dyktando
+scripts/build-app.sh</pre>
+      </div>
+      <p>The script compiles, signs and installs Dyktando.</p>
+    </details>
+    <details><summary><svg aria-hidden="true"><use href="#i-mic"/></svg> Allow access and dictate</summary><p>Open Dyktando. Allow Microphone access to hear your voice and Accessibility access to paste text. Place the cursor in Notes, hold fn, speak and release.</p></details>
+  </div>
+</section>
+</main>
+<footer>
+  <a href="#" class="brand"><svg class="mark"><use href="#wave"/></svg>Dyktando</a>
+  <small>Open source · MIT license</small>
+  <div><a href="#privacy">Privacy</a><a href="#faq">FAQ</a><a href="https://github.com/ui-d/dyktando">GitHub</a></div>
+</footer>
+<script src="page.js"></script></body></html>
