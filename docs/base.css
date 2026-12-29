@@ -79,6 +79,7 @@ details p{margin:12px 0 4px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;font-size:14px}
 #build .btn{margin-top:24px}
 footer{padding:32px 0;border-top:1px solid #eee;gap:16px;flex-wrap:wrap}
+footer small a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:800px){.links{display:none}
 .grid{grid-template-columns:1fr}
 .apps{gap:21px}
